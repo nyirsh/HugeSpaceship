@@ -47,6 +47,9 @@ func NewSession(conn *pgxpool.Conn, ticket types.Ticket, ip netip.Addr, game str
 
 		if g, exists := common.GameIDs[titleID]; exists && game == "" {
 			gameType = g
+			if g == common.LBPV {
+				platform = common.PSVita
+			}
 		} else {
 			return "", fmt.Errorf("invalid game %s", titleID)
 		}

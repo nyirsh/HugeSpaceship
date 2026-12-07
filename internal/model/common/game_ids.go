@@ -105,5 +105,11 @@ var GameIDs = map[string]GameType{
 	"CUSA01304": LBP3,
 
 	// LBPV
-	"PCSF00021": LBPV,
+	"PCSC00013": LBPV, // Japan
+	"PCSA00017": LBPV, // North America
+	"PCSD00006": LBPV, // Asia
+	"PCSF00021": LBPV, // Europe
+	// LBPV Marvel Super Hero Edition
+	"PCSF00516": LBPV, // Europe
+	"PCSA00549": LBPV, // North America
 }
