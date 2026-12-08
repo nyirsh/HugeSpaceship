@@ -67,7 +67,7 @@ func APIBootstrap(r chi.Router, cfg *config.Config, res *resMan.ResourceManager,
 	xmlAPI.Post("/goodbye", auth.LogoutHandler())
 	xmlAPI.Get("/news", controllers.NewsHandler())
 	xmlAPI.Get("/news/{id}", controllers.LBP2NewsHandler())
-	xmlAPI.Get("/stream", controllers.StreamHandler())
+	xmlAPI.Get("/stream", slots.StreamHandler())
 
 	xmlAPI.Get("/slots", slots.GetSlotsHandler())
 	xmlAPI.Get("/slots/by", slots.GetSlotsByHandler())
