@@ -79,6 +79,8 @@ func APIBootstrap(r chi.Router, cfg *config.Config, res *resMan.ResourceManager,
 	xmlAPI.Get("/slots/lbp2cool", slots.HighestRatedLevelsHandler())
 	xmlAPI.Get("/slots/cool", slots.HighestRatedLevelsHandler())
 	xmlAPI.Get("/slots/highestRated", slots.HighestRatedLevelsHandler())
+	xmlAPI.Get("/slots/mostHearted", slots.MostHeartedLevelsHandler())
+	xmlAPI.Get("/slots/mostUniquePlays", slots.MostUniquePlaysLevelsHandler())
 
 	xmlAPI.Get("/slots/developer", slots.GetDeveloperSlotsHandler())
 	xmlAPI.Get("/slots/mmpicks", controllers.EmptyListHandler("slots")) // no team picks yet
@@ -125,6 +127,9 @@ func APIBootstrap(r chi.Router, cfg *config.Config, res *resMan.ResourceManager,
 
 	// Lists the server doesn't keep yet: always empty
 	xmlAPI.Get("/slots/lolcatftw/{username}", controllers.EmptyListHandler("slots"))
+	xmlAPI.Get("/slots/busiest", controllers.EmptyListHandler("slots"))              // rooms aren't tracked by level yet
+	xmlAPI.Get("/slots/like/{slotType}/{id}", controllers.EmptyListHandler("slots")) // levels like one level: needs tags
+	xmlAPI.Get("/slots/tag", controllers.EmptyListHandler("slots"))                  // tags aren't stored yet
 	xmlAPI.Get("/favouriteSlots/{username}", controllers.EmptyListHandler("favouriteSlots"))
 	xmlAPI.Get("/favouriteUsers/{username}", controllers.EmptyListHandler("favouriteUsers"))
 

@@ -4,7 +4,7 @@ type HighestRatedFilter struct {
 	*baseSlotFilter
 }
 
-const highestRatedSQL = "ORDER BY thumbs_up_count OFFSET $2 LIMIT $3;"
+const highestRatedSQL = "ORDER BY thumbs_up_count DESC, s.id DESC OFFSET $2 LIMIT $3;"
 
 func (f HighestRatedFilter) GetQueryBase() string {
 	query := slotSQL + " " + highestRatedSQL

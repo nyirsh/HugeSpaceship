@@ -172,3 +172,27 @@ func SearchSlotsHandler() http.HandlerFunc {
 		query_builder.RenderQuery(conn, w, r, slot_filter.NewSearchFilter(query))
 	}
 }
+
+// MostHeartedLevelsHandler answers slots/mostHearted: the levels with the most hearts first. The
+// game's date, game and player filters aren't applied yet.
+func MostHeartedLevelsHandler() http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		conn, err := db.GetRequestConnection(r)
+		if err != nil {
+			panic(err)
+		}
+		query_builder.RenderQuery(conn, w, r, slot_filter.NewMostHeartedFilter())
+	}
+}
+
+// MostUniquePlaysLevelsHandler answers slots/mostUniquePlays: the levels the most players have played
+// first. The game's date, game and player filters aren't applied yet.
+func MostUniquePlaysLevelsHandler() http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		conn, err := db.GetRequestConnection(r)
+		if err != nil {
+			panic(err)
+		}
+		query_builder.RenderQuery(conn, w, r, slot_filter.NewMostUniquePlaysFilter())
+	}
+}
