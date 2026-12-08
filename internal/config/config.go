@@ -63,6 +63,10 @@ type GameAPIConfig struct {
 	// A word list file, one word or phrase per line, filtered as well as FilteredWords. It is read
 	// again when the server gets SIGHUP
 	FilteredWordsFile string `env:"FILTERED_WORDS_FILE" usage:"A file of words and phrases to censor, one per line, # for comments; reloaded on SIGHUP (default: none)"`
+	// The PSP game versions allowed to connect, as the game sends them in its X-exe-v and X-data-v
+	// headers. Empty allows every version
+	PSPExeVersions  []string `env:"PSP_EXE_VERSIONS" usage:"PSP executable versions (X-exe-v) allowed to connect, e.g. v1,v2 (default: all)"`
+	PSPDataVersions []string `env:"PSP_DATA_VERSIONS" usage:"PSP data versions (X-data-v) allowed to connect, e.g. v1,v2 (default: all)"`
 }
 
 var CfgPriority = []string{

@@ -27,7 +27,7 @@ func ResourceBootstrap(group chi.Router, res *resMan.ResourceManager, pool *pgxp
 }
 
 func APIBootstrap(r chi.Router, cfg *config.Config, res *resMan.ResourceManager, pool *pgxpool.Pool, filter *textfilter.Live) {
-	r.Use(middlewares.PSPVersionMiddleware, middlewares.ServerHeaderMiddleware)
+	r.Use(middlewares.PSPVersionMiddleware(cfg), middlewares.ServerHeaderMiddleware)
 
 	r.Use(chiMiddleware.RequestID)
 	r.Use(chiMiddleware.Recoverer)
