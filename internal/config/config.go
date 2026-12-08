@@ -15,6 +15,8 @@ type Config struct {
 		Username string `required:"true"`
 		Password string `required:"true"`
 		Database string `required:"true" usage:"The Database to use"`
+		// Shown as the connection's application_name in PostgreSQL, e.g. in pg_stat_activity
+		ApplicationName string `default:"HugeSpaceship" usage:"The name the server's connections show in PostgreSQL"`
 	} `usage:"Config for a postgresql database" env:"DB"`
 	GameAPI        GameAPIConfig `usage:"Config for the game api" env:"GAME_API"`
 	ResourceServer struct {
