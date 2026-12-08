@@ -85,15 +85,26 @@ func NpHandleByUserIDTx(tx pgx.Tx, id uuid.UUID) (*npdata.NpHandle, error) {
 
 func GetUserByName(conn *pgxpool.Conn, name string, game common.GameType) (*lbp_xml.User, error) {
 
+	// planets is the planet of the game asking: LBP2 and LBP3 each have their own, the Vita has
+	// its own too, and LBP1 has none
 	const userSQL = `SELECT 
-    					users.*, 
+						users.id, users.psn_uid, users.rpcn_uid, users.username, users.avatar_hash, users.bio,
+						COALESCE(users.planet_cc, '') AS planet_cc,
+						users.entitled_slots, users.comments_enabled, users.location_x, users.location_y,
+						COALESCE(users.boo_icon, '') AS boo_icon, COALESCE(users.meh_icon, '') AS meh_icon, COALESCE(users.yay_icon, '') AS yay_icon,
+						users.level_visibility::text AS level_visibility, users.profile_visibility::text AS profile_visibility,
 						users.entitled_slots - COUNT(s) AS free_slots, 
-						COUNT(s) AS used_slots 
+						COUNT(s) AS used_slots,
+						COALESCE(CASE $2::text
+							WHEN 'LBP2' THEN users.planet_lbp2
+							WHEN 'LBP3' THEN users.planet_lbp3
+							WHEN 'LBPV' THEN users.planet_lbp_vita
+						END, '') AS planets
 					 FROM users LEFT JOIN slots AS s ON s.uploader = users.id 
 					 WHERE username = $1 GROUP BY users.id LIMIT 1;
 	`
 
-	rows, err := conn.Query(context.Background(), userSQL, name)
+	rows, err := conn.Query(context.Background(), userSQL, name, string(game))
 	if err != nil {
 		return nil, err
 	}
@@ -117,16 +128,6 @@ func GetUserByName(conn *pgxpool.Conn, name string, game common.GameType) (*lbp_
 	user.Location = common.Location{
 		X: user.LocationX,
 		Y: user.LocationY,
-	}
-
-	// TODO: offload the processing of this to the DB
-	switch game {
-	case common.LBP2:
-		user.Planets = user.LBP2Planet
-	case common.LBP3:
-		user.Planets = user.LBP3Planet
-	case common.LBPV:
-		user.Planets = user.LBPVPlanet
 	}
 
 	return &user, err

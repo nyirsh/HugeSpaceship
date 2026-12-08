@@ -20,11 +20,8 @@ type User struct {
 	AvatarHash sql.NullString  `xml:"-" db:"avatar_hash"`
 	Biography  string          `xml:"biography" db:"bio"`
 
-	Planets    string `xml:"planets" db:"-"` // The resource of the planet for the correct game
-	LBP2Planet string `xml:"-" db:"planet_lbp2"`
-	LBP3Planet string `xml:"-" db:"planet_lbp3"`
-	LBPVPlanet string `xml:"-" db:"planet_lbp_vita"`
-	CCPlanet   string `xml:"-" db:"planet_cc"`
+	Planets  string `xml:"planets" db:"planets"` // The resource of the planet for the game asking, picked by the query
+	CCPlanet string `xml:"-" db:"planet_cc"`
 
 	Game                      string          `xml:"game"`
 	Lbp1UsedSlots             int             `xml:"lbp1UsedSlots"`
