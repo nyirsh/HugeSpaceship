@@ -68,6 +68,7 @@ func APIBootstrap(r chi.Router, cfg *config.Config, res *resMan.ResourceManager,
 
 	xmlAPI.Get("/slots", slots.GetSlotsHandler())
 	xmlAPI.Get("/slots/by", slots.GetSlotsByHandler())
+	xmlAPI.Get("/slots/search", slots.SearchSlotsHandler())
 	xmlAPI.Get("/slots/lbp2luckydip", slots.LuckyDipHandler())
 	xmlAPI.Get("/slots/thumbs", slots.HighestRatedLevelsHandler())
 	xmlAPI.Get("/slots/lbp2cool", slots.HighestRatedLevelsHandler())

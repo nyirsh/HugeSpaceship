@@ -10,6 +10,7 @@ import (
 	"log/slog"
 	"net/http"
 	"strconv"
+	"strings"
 )
 
 const invalidPaginationDataError = "Invalid pagination data"
@@ -149,5 +150,25 @@ func HighestRatedLevelsHandler() http.HandlerFunc {
 			httpUtils.HttpLog(w, http.StatusInternalServerError, xmlMarshalError)
 			return
 		}
+	}
+}
+
+// The longest search the game's keyboard allows, with room to spare
+const maxSearchLength = 100
+
+// SearchSlotsHandler answers slots/search?query=: the levels whose name or description contains the
+// query, newest first
+func SearchSlotsHandler() http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		query := strings.TrimSpace(r.URL.Query().Get("query"))
+		if len(query) > maxSearchLength {
+			httpUtils.HttpLog(w, http.StatusBadRequest, "Search too long")
+			return
+		}
+		conn, err := db.GetRequestConnection(r)
+		if err != nil {
+			panic(err)
+		}
+		query_builder.RenderQuery(conn, w, r, slot_filter.NewSearchFilter(query))
 	}
 }
