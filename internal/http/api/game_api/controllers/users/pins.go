@@ -29,3 +29,13 @@ func UpdatePinsHandler() http.HandlerFunc {
 		_, _ = w.Write(body)
 	}
 }
+
+// GetPinsHandler answers get_my_pins, the player's pins as the server keeps them. Pins aren't kept
+// yet, so the lists are empty: the game only raises its own progress from these, as Refresh notes,
+// so nothing is lost.
+func GetPinsHandler() http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"progress":[],"awards":[],"profile_pins":[]}`))
+	}
+}

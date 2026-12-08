@@ -29,13 +29,15 @@ type ScoreList struct {
 	TotalNumScores uint64   `xml:"totalNumScores,attr"`
 }
 
-// TopScoresHandler answers topscores/{slotType}/{id}/{type}, a level's scoreboard for type, the
-// number of players. Uploaded scores aren't stored yet, so every scoreboard is empty.
+// TopScoresHandler answers the game's scoreboards: topscores, friendscores, nearscores and
+// topchallengescores, each /{slotType}/{id}/{type}, where type is the kind of scoreboard (1 to 4
+// players, or the game's others, which Lighthouse also accepts whatever they are). Uploaded scores
+// aren't stored yet, so every scoreboard is empty.
 func TopScoresHandler() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		_, idOK := parseSlotID(r)
-		players, err := strconv.ParseUint(r.PathValue("type"), 10, 8)
-		if !idOK || !slotTypeWithID(r.PathValue("slotType")) || err != nil || players < 1 || players > 4 {
+		_, err := strconv.ParseInt(r.PathValue("type"), 10, 32)
+		if !idOK || !slotTypeWithID(r.PathValue("slotType")) || err != nil {
 			httpUtils.HttpLog(w, http.StatusBadRequest, "Invalid scoreboard")
 			return
 		}

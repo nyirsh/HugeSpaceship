@@ -175,3 +175,20 @@ func CountPublishedSlots(conn *pgxpool.Conn, domain uint) (uint64, error) {
 		"SELECT COUNT(1) FROM slots WHERE domain = $1 AND published", domain).Scan(&total)
 	return total, err
 }
+
+// SetThumb records a player's rating of a level: 1 thumbs up, -1 thumbs down, 0 neither. It
+// replaces the player's earlier rating of it.
+func SetThumb(conn *pgxpool.Conn, slotID uint64, owner uuid.UUID, rating int) error {
+	ctx := context.Background()
+	return pgx.BeginFunc(ctx, conn, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, "DELETE FROM thumbs WHERE slot_id = $1 AND owner = $2", slotID, owner); err != nil {
+			return err
+		}
+		if rating == 0 {
+			return nil
+		}
+		_, err := tx.Exec(ctx, "INSERT INTO thumbs (slot_id, owner, thumb_up_time, down) VALUES ($1, $2, now(), $3)",
+			slotID, owner, rating < 0)
+		return err
+	})
+}

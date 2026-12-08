@@ -48,6 +48,9 @@ func APIBootstrap(r chi.Router, cfg *config.Config, res *resMan.ResourceManager,
 	digestRequiredAPI.Post("/upload/{hash}", resources.UploadResources(res))          // resource uploading
 	digestRequiredAPI.Get("/totalPlayerCount", controllers.TotalPlayerCountHandler()) // plain text
 	digestRequiredAPI.Post("/update_my_pins", users.UpdatePinsHandler())              // JSON
+	digestRequiredAPI.Get("/get_my_pins", users.GetPinsHandler())                     // JSON
+	// Pins aren't kept, so there's nothing to reset; neither Refresh nor Lighthouse has this route
+	digestRequiredAPI.HandleFunc("/reset_pin_progress", controllers.StubEndpoint())
 
 	// GameAPI with automatic content type
 	xmlAPI := digestRequiredAPI.With(render.SetContentType(render.ContentTypeXML))
@@ -87,6 +90,10 @@ func APIBootstrap(r chi.Router, cfg *config.Config, res *resMan.ResourceManager,
 
 	xmlAPI.Post("/scoreboard/{levelType}/{levelID}", slots.UploadScoreHandler())
 	xmlAPI.Get("/topscores/{slotType}/{id}/{type}", slots.TopScoresHandler())
+	xmlAPI.Get("/friendscores/{slotType}/{id}/{type}", slots.TopScoresHandler())
+	xmlAPI.Get("/nearscores/{slotType}/{id}/{type}", slots.TopScoresHandler())
+	xmlAPI.Get("/topchallengescores/{slotType}/{id}/{type}", slots.TopScoresHandler())
+	xmlAPI.Post("/dpadrate/user/{id}", slots.DPadRateHandler())
 
 	xmlAPI.Post("/startPublish", slots.StartPublishHandler(res))
 	xmlAPI.Post("/publish", slots.PublishHandler())

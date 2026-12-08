@@ -73,3 +73,11 @@ func TestPaginatedUserListXML(t *testing.T) {
 		t.Errorf("got %s", s)
 	}
 }
+
+func TestGetPinsHandler(t *testing.T) {
+	w := httptest.NewRecorder()
+	GetPinsHandler()(w, httptest.NewRequest("GET", "/get_my_pins", nil))
+	if want := `{"progress":[],"awards":[],"profile_pins":[]}`; w.Code != 200 || w.Body.String() != want || w.Header().Get("Content-Type") != "application/json" {
+		t.Errorf("got %d %q %q", w.Code, w.Header().Get("Content-Type"), w.Body.String())
+	}
+}
