@@ -6,6 +6,9 @@ import (
 	"github.com/google/uuid"
 	"net/http"
 	"strconv"
+	"strings"
+
+	"github.com/HugeSpaceship/HugeSpaceship/internal/model/lbp_xml/slot"
 )
 
 type PaginationData struct {
@@ -14,6 +17,17 @@ type PaginationData struct {
 	Page   uint      `form:"page"`
 	Domain uint      `form:"-"`
 	Viewer uuid.UUID `form:"-"` // the player asking, for the fields about them such as yourDPadRating
+	Labels []string  `form:"-"` // only levels with any of these labels, from LabelFilters
+}
+
+// LabelFilters reads the labels a level list is filtered by, labelFilter0 to labelFilter4, as
+// Refresh does
+func LabelFilters(r *http.Request) []string {
+	var sent []string
+	for i := 0; i < 5; i++ {
+		sent = append(sent, r.URL.Query().Get("labelFilter"+strconv.Itoa(i)))
+	}
+	return slot.ParseLabels(strings.Join(sent, ","))
 }
 
 func GetPaginationData(r *http.Request) (PaginationData, error) {
@@ -47,6 +61,7 @@ pastPageStart:
 		Size:   uint(pageSize),
 		Start:  uint(pageStart),
 		Page:   uint(pageNumber),
+		Labels: LabelFilters(r),
 	}
 	// Lists outside the game (the website's) have no session
 	if session, ok := r.Context().Value("session").(auth.Session); ok {

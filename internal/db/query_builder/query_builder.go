@@ -19,7 +19,7 @@ func RunQuery(conn *pgxpool.Conn, filter SearchFilter, data lbp_xml.PaginationDa
 	if err != nil {
 		return slot.PaginatedSlotList[slot.SearchSlot]{}, err
 	}
-	slots, err := filter.RunQuery(tx, int(data.Domain), data.Start, data.Size)
+	slots, err := filter.RunQuery(tx, int(data.Domain), data.Start, data.Size, data.Labels)
 	if err != nil {
 		return slots, err
 	}
@@ -35,7 +35,7 @@ func RunWebQuery(conn *pgxpool.Conn, filter SearchFilter, start, pageSize uint) 
 	if err != nil {
 		return nil, err
 	}
-	slots, err := filter.RunQuery(tx, -1, start, pageSize)
+	slots, err := filter.RunQuery(tx, -1, start, pageSize, nil)
 	return slots.Slots, err
 }
 

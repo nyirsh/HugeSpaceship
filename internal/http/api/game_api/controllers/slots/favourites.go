@@ -106,6 +106,7 @@ func playerSlotListHandler(root string, newFilter func(owner uuid.UUID) slot_fil
 				Domain: httpUtils.GetContextValue[uint](r.Context(), "domain"),
 				Start:  uint(start),
 				Size:   uint(size),
+				Labels: lbp_xml.LabelFilters(r),
 			}
 			if session, ok := r.Context().Value("session").(auth.Session); ok {
 				pageData.Viewer = session.UserID

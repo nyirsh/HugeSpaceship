@@ -2,6 +2,7 @@ package lbp_xml
 
 import (
 	"net/http/httptest"
+	"reflect"
 	"testing"
 )
 
@@ -21,6 +22,21 @@ func TestGetPage(t *testing.T) {
 		start, size := GetPage(httptest.NewRequest("GET", "/x?"+test.query, nil), 20, 50)
 		if start != test.start || size != test.size {
 			t.Errorf("%q: got %d, %d, want %d, %d", test.query, start, size, test.start, test.size)
+		}
+	}
+}
+
+func TestLabelFilters(t *testing.T) {
+	for query, want := range map[string][]string{
+		"":                        {},
+		"labelFilter0=LABEL_Long": {"LABEL_Long"},
+		"labelFilter0=LABEL_Long&labelFilter1=LABEL_Quick&labelFilter4=LABEL_Funny": {"LABEL_Long", "LABEL_Quick", "LABEL_Funny"},
+		"labelFilter1=LABEL_Long&labelFilter5=LABEL_Quick&labelFilter2=TAG_Boss":    {"LABEL_Long"},
+		"labelFilter0=LABEL_Long&labelFilter1=LABEL_Long":                           {"LABEL_Long"},
+	} {
+		r := httptest.NewRequest("GET", "/slots/lolcatftw/a?pageStart=1&pageSize=10&"+query, nil)
+		if got := LabelFilters(r); !reflect.DeepEqual(got, want) {
+			t.Errorf("%s: got %q, want %q", query, got, want)
 		}
 	}
 }

@@ -24,10 +24,10 @@ func NewLuckyDipFilter(seed uint64) LuckyDipFilter {
 	return filter
 }
 
-func (f LuckyDipFilter) RunQuery(tx pgx.Tx, domain int, skip, take uint) (slot.PaginatedSlotList[slot.SearchSlot], error) {
+func (f LuckyDipFilter) RunQuery(tx pgx.Tx, domain int, skip, take uint, labels []string) (slot.PaginatedSlotList[slot.SearchSlot], error) {
 	_, err := tx.Exec(context.Background(), "SELECT setseed($1);", 0.01*float64(f.randomSeed))
 	if err != nil {
 		return slot.PaginatedSlotList[slot.SearchSlot]{}, err
 	}
-	return f.baseSlotFilter.RunQuery(tx, domain, skip, take)
+	return f.baseSlotFilter.RunQuery(tx, domain, skip, take, labels)
 }

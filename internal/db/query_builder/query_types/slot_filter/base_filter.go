@@ -27,7 +27,7 @@ func (b baseSlotFilter) GetQueryBase() string {
 	return slotSQL
 }
 
-func (b baseSlotFilter) RunQuery(tx pgx.Tx, domain int, skip, take uint) (slot.PaginatedSlotList[slot.SearchSlot], error) {
+func (b baseSlotFilter) RunQuery(tx pgx.Tx, domain int, skip, take uint, labels []string) (slot.PaginatedSlotList[slot.SearchSlot], error) {
 	slots := slot.PaginatedSlotList[slot.SearchSlot]{}
 
 	params := []any{
@@ -48,6 +48,13 @@ func (b baseSlotFilter) RunQuery(tx pgx.Tx, domain int, skip, take uint) (slot.P
 			whereString += fmt.Sprintf(" AND (%s)", where)
 		}
 	}
+	extraParams := b.extraParams
+	// The game's label filter, after the filter's own parameters, as Refresh's: levels with any of
+	// the labels
+	if len(labels) > 0 && domainParam {
+		extraParams = append(append([]any{}, extraParams...), labels)
+		whereString += fmt.Sprintf(" AND (s.author_labels && $%d::text[])", 3+len(extraParams))
+	}
 
 	query := fmt.Sprintf(b.queryFunc(), whereString)
 	placeHolderCount := strings.Count(query, "?")
@@ -59,9 +66,7 @@ func (b baseSlotFilter) RunQuery(tx pgx.Tx, domain int, skip, take uint) (slot.P
 		}
 	}
 
-	if b.extraParams != nil {
-		params = append(params, b.extraParams...)
-	}
+	params = append(params, extraParams...)
 
 	rows, err := tx.Query(context.Background(), query, params...)
 	s, err := pgx.CollectRows[slot.SearchSlot](rows, pgx.RowToStructByNameLax[slot.SearchSlot])
@@ -94,7 +99,7 @@ func (b baseSlotFilter) RunQuery(tx pgx.Tx, domain int, skip, take uint) (slot.P
 	// The total is of the levels the filter matches, not of all levels, or the game offers pages
 	// that hold nothing
 	if domain >= 0 {
-		countParams := append([]any{domain}, b.extraParams...)
+		countParams := append([]any{domain}, extraParams...)
 		err = tx.QueryRow(context.Background(), countQuery(whereString), countParams...).Scan(&slots.Total)
 	} else {
 		slots.Total, err = db.GetTotalSlots(tx)

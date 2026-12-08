@@ -6,6 +6,8 @@ import (
 )
 
 type SearchFilter interface {
-	RunQuery(tx pgx.Tx, domain int, skip, take uint) (slot.PaginatedSlotList[slot.SearchSlot], error)
+	// RunQuery lists a page of levels. With labels, only levels with any of them: a game's label
+	// filter. domain -1 is every domain, for the website, which has no label filter.
+	RunQuery(tx pgx.Tx, domain int, skip, take uint, labels []string) (slot.PaginatedSlotList[slot.SearchSlot], error)
 	GetQueryBase() string
 }
