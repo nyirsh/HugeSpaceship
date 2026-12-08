@@ -15,6 +15,7 @@ import (
 	"github.com/HugeSpaceship/HugeSpaceship/internal/http/api/web_api"
 	"github.com/HugeSpaceship/HugeSpaceship/internal/logger"
 	"github.com/HugeSpaceship/HugeSpaceship/internal/resources"
+	"github.com/HugeSpaceship/HugeSpaceship/internal/utils"
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 	"log/slog"
@@ -54,7 +55,7 @@ func main() {
 	r.Use(middleware.Logger)
 
 	// everything starts at /api
-	r.Route("/api/LBP_XML", func(r chi.Router) {
+	r.Route(utils.GameAPIPath, func(r chi.Router) {
 		// LittleBigPlanet compatible GameAPI
 		game_api.APIBootstrap(r, cfg, res, pool)
 

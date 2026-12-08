@@ -18,11 +18,7 @@ const TestAltDigest = "5678"
 const TestAuthCookie = "0123456789"
 
 var cfg = config.Config{
-	GameAPI: struct {
-		EnforceDigest      bool   `default:"false"`
-		DigestKey          string `env:"DIGEST_KEY"`
-		AlternateDigestKey string `env:"ALTERNATE_DIGEST_KEY"`
-	}{EnforceDigest: true, DigestKey: TestDigest, AlternateDigestKey: TestAltDigest},
+	GameAPI: config.GameAPIConfig{EnforceDigest: true, DigestKey: TestDigest, AlternateDigestKey: TestAltDigest},
 }
 
 // The digests that we'll expect from the testdata

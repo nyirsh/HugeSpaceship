@@ -2,6 +2,7 @@ package auth
 
 import (
 	"fmt"
+	"github.com/HugeSpaceship/HugeSpaceship/internal/config"
 	"github.com/HugeSpaceship/HugeSpaceship/internal/db"
 	"github.com/HugeSpaceship/HugeSpaceship/internal/db/auth"
 	"github.com/HugeSpaceship/HugeSpaceship/internal/model/lbp_xml"
@@ -15,7 +16,7 @@ import (
 	"strings"
 )
 
-func LoginHandler() http.HandlerFunc {
+func LoginHandler(cfg *config.Config) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		ticketData, err := io.ReadAll(r.Body)
 		if err != nil {
@@ -61,7 +62,7 @@ func LoginHandler() http.HandlerFunc {
 			err = utils.XMLMarshal(w, &lbp_xml.LoginResult{
 				AuthTicket:      "MM_AUTH=" + token,
 				LBPEnvVer:       "HugeSpaceship",
-				TitleStorageURL: "http://dev.hugespaceship.io/api/LBP_XML",
+				TitleStorageURL: utils.GameAPIURL(cfg.GameAPI.ExternalURL, r),
 			})
 			if err != nil {
 				slog.Error("Failed to marshal XML", slog.Any("error", err))

@@ -16,11 +16,7 @@ type Config struct {
 		Password string `required:"true"`
 		Database string `required:"true" usage:"The Database to use"`
 	} `usage:"Config for a postgresql database" env:"DB"`
-	GameAPI struct {
-		EnforceDigest      bool   `default:"false"`
-		DigestKey          string `env:"DIGEST_KEY"`
-		AlternateDigestKey string `env:"ALTERNATE_DIGEST_KEY"`
-	} `usage:"Config for the game api" env:"GAME_API"`
+	GameAPI        GameAPIConfig `usage:"Config for the game api" env:"GAME_API"`
 	ResourceServer struct {
 		ResourcesRequireAuth bool `default:"false"`
 		Backend              string
@@ -49,6 +45,17 @@ type Config struct {
 		JSONLogging bool   `default:"false"`
 		DebugInfo   bool   `default:"false"`
 	}
+}
+
+// GameAPIConfig is the game API's config
+type GameAPIConfig struct {
+	EnforceDigest      bool   `default:"false"`
+	DigestKey          string `env:"DIGEST_KEY"`
+	AlternateDigestKey string `env:"ALTERNATE_DIGEST_KEY"`
+	// The game API's URL as games reach it, sent as the title storage URL
+	ExternalURL string `env:"EXTERNAL_URL" usage:"The game API's public URL, e.g. https://lbp.example.com/api/LBP_XML (default: from each request)"`
+	// Sent as network_settings.nws' CDNHostName, a full URL like ExternalURL. When empty, it's the game API's URL
+	CDNHostName string `env:"CDN_HOST_NAME" usage:"The CDN URL sent to games as CDNHostName (default: the game API's URL)"`
 }
 
 var CfgPriority = []string{

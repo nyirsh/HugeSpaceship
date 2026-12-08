@@ -32,13 +32,13 @@ func APIBootstrap(r chi.Router, cfg *config.Config, res *resMan.ResourceManager,
 	r.Use(chiMiddleware.Recoverer)
 	r.Use(chiMiddleware.NoCache)
 
-	r.With(middleware.DBCtxMiddleware(pool)).Post("/login", auth.LoginHandler())
+	r.With(middleware.DBCtxMiddleware(pool)).Post("/login", auth.LoginHandler(cfg))
 	r.Get("/eula", controllers.EulaHandler())
 
 	// LittleBigPlanet compatible GameAPI, required NpTicket auth
 	authGameAPI := r.With(middleware.DBCtxMiddleware(pool), middlewares.TicketAuthMiddleware)
 	authGameAPI.With(middleware.DBCtxMiddleware(pool)).Get("/announce", controllers.AnnounceHandler())
-	authGameAPI.Get("/network_settings.nws", settings.NetSettingsHandler())
+	authGameAPI.Get("/network_settings.nws", settings.NetSettingsHandler(cfg))
 
 	// LittleBigPlanet compatible GameAPI with digest calculation
 	digestRequiredAPI := authGameAPI.With(middlewares.DigestMiddleware(cfg))

@@ -2,7 +2,14 @@ package settings
 
 import (
 	"net/http"
+	"strings"
+
+	"github.com/HugeSpaceship/HugeSpaceship/internal/config"
+	"github.com/HugeSpaceship/HugeSpaceship/internal/utils"
 )
+
+// Replaced by the game API's URL
+const cdnHostPlaceholder = "{{CDN_HOST}}"
 
 const networkSettingsTemplate = `
 ProbabilityOfPacketDelay        0.0
@@ -75,7 +82,7 @@ SECONDS_BETWEEN_PINS_AWARDED_UPLOADS                                    300.0
 EnableKeepAlive         true
 AllowVoIPRecordingPlayback      true
 
-CDNHostName "dev.lbp.valtek.local/api/LBP_XML"
+CDNHostName {{CDN_HOST}}
 TelemetryServer ""
 
 OverheatingThresholdDisallowMidgameJoin 0.95
@@ -102,9 +109,15 @@ EnableDiveIn                    true
 EnableHackChecks                false
 `
 
-func NetSettingsHandler() http.HandlerFunc {
+func NetSettingsHandler(cfg *config.Config) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/plain")
-		w.Write([]byte(networkSettingsTemplate))
+		// A full URL, the game API's by default. Without a scheme, the game takes all of it for a host name
+		cdn := strings.TrimSuffix(cfg.GameAPI.CDNHostName, "/")
+		if cdn == "" {
+			cdn = utils.GameAPIURL(cfg.GameAPI.ExternalURL, r)
+		}
+		settings := strings.Replace(networkSettingsTemplate, cdnHostPlaceholder, cdn, 1)
+		w.Write([]byte(settings))
 	}
 }
