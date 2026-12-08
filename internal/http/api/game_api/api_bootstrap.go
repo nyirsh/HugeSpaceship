@@ -53,6 +53,7 @@ func APIBootstrap(r chi.Router, cfg *config.Config, res *resMan.ResourceManager,
 	xmlAPI := digestRequiredAPI.With(render.SetContentType(render.ContentTypeXML))
 	xmlAPI.Get("/user/{username}", users.UserGetHandler())
 	xmlAPI.Get("/users", users.UsersGetHandler())
+	xmlAPI.Get("/userList", users.UserListGetHandler()) // the Vita's lookup of its PSN friends
 	xmlAPI.Get("/myFriends", users.MyFriendsHandler())
 
 	xmlAPI.Get("/privacySettings", settings.GetPrivacySettingsHandler())
@@ -69,6 +70,7 @@ func APIBootstrap(r chi.Router, cfg *config.Config, res *resMan.ResourceManager,
 	xmlAPI.Get("/slots", slots.GetSlotsHandler())
 	xmlAPI.Get("/slots/by", slots.GetSlotsByHandler())
 	xmlAPI.Get("/slots/search", slots.SearchSlotsHandler())
+	xmlAPI.Get("/slotList", slots.SlotListHandler()) // levels by ID
 	xmlAPI.Get("/slots/lbp2luckydip", slots.LuckyDipHandler())
 	xmlAPI.Get("/slots/thumbs", slots.HighestRatedLevelsHandler())
 	xmlAPI.Get("/slots/lbp2cool", slots.HighestRatedLevelsHandler())

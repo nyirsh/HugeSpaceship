@@ -1,11 +1,14 @@
 package users
 
 import (
+	"encoding/xml"
 	"fmt"
 	"net/http/httptest"
 	"reflect"
 	"strings"
 	"testing"
+
+	"github.com/HugeSpaceship/HugeSpaceship/internal/model/lbp_xml"
 )
 
 func TestRequestedUsernames(t *testing.T) {
@@ -47,5 +50,26 @@ func TestUpdatePinsHandler(t *testing.T) {
 	UpdatePinsHandler()(w, httptest.NewRequest("POST", "/update_my_pins", strings.NewReader(big)))
 	if w.Code != 413 {
 		t.Errorf("too large: got %d, want 413", w.Code)
+	}
+}
+
+func TestPaginatedUserListXML(t *testing.T) {
+	list := newPaginatedUserList([]*lbp_xml.User{})
+	out, err := xml.Marshal(&list)
+	if want := `<users total="0" hint_start="0"></users>`; err != nil || string(out) != want {
+		t.Errorf("got %s, %v, want %s", out, err, want)
+	}
+
+	list = newPaginatedUserList([]*lbp_xml.User{
+		{XMLName: xml.Name{Local: "user"}, Type: "user"},
+		{XMLName: xml.Name{Local: "user"}, Type: "user"},
+	})
+	out, err = xml.Marshal(&list)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := string(out)
+	if !strings.HasPrefix(s, `<users total="2" hint_start="2"><user type="user">`) || strings.Count(s, `<user type="user">`) != 2 {
+		t.Errorf("got %s", s)
 	}
 }
