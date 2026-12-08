@@ -30,12 +30,11 @@ type Comment struct {
 	YourThumb  int64    `xml:"yourthumb"`
 }
 
-// CommentList is a page of comments
+// CommentList is a page of comments. It has no total or hint_start, as Refresh's and Lighthouse's
+// don't: the game pages by how many comments come back.
 type CommentList struct {
-	XMLName   xml.Name   `xml:"comments"`
-	Total     uint64     `xml:"total,attr"`
-	HintStart uint64     `xml:"hint_start,attr"`
-	Comments  []*Comment `xml:"comment"`
+	XMLName  xml.Name   `xml:"comments"`
+	Comments []*Comment `xml:"comment"`
 }
 
 // profileID looks up the profile a comment route names. A player the server doesn't know gives
@@ -69,7 +68,7 @@ func UserCommentsHandler() http.HandlerFunc {
 		}
 		list := CommentList{Comments: []*Comment{}}
 		if profile != uuid.Nil {
-			comments, total, err := db.GetProfileComments(conn, profile, session.UserID, size, start)
+			comments, _, err := db.GetProfileComments(conn, profile, session.UserID, size, start)
 			if err != nil {
 				slog.Error("Failed to get comments", slog.Any("error", err))
 				utils.HttpLog(w, http.StatusInternalServerError, "Failed to get comments")
@@ -81,8 +80,6 @@ func UserCommentsHandler() http.HandlerFunc {
 					ThumbsUp: c.ThumbsUp, ThumbsDown: c.ThumbsDown, YourThumb: c.YourThumb,
 				})
 			}
-			list.Total = total
-			list.HintStart = min(start+size, total) // as the level lists do
 		}
 		if err := utils.XMLMarshal(w, &list); err != nil {
 			slog.Error("Failed to send response", slog.Any("error", err))

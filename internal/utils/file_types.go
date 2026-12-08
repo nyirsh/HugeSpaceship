@@ -23,7 +23,7 @@ func (e *FileType) Scan(src interface{}) error {
 	}
 
 	*e = Unknown
-	return fmt.Errorf("invalid FileType: %T", src)
+	return fmt.Errorf("invalid FileType: %q", src)
 }
 
 const (

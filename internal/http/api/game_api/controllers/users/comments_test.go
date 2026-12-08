@@ -38,14 +38,14 @@ func TestCommentHandlersInvalid(t *testing.T) {
 }
 
 func TestCommentListXML(t *testing.T) {
-	list := CommentList{Total: 1, HintStart: 1, Comments: []*Comment{{
+	list := CommentList{Comments: []*Comment{{
 		ID: 3, Message: "hi", Timestamp: 1700000000000, NpHandle: "a", ThumbsUp: 2, YourThumb: -1,
 	}}}
 	got, err := xml.Marshal(list)
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := `<comments total="1" hint_start="1"><comment><id>3</id><message>hi</message><timestamp>1700000000000</timestamp>` +
+	want := `<comments><comment><id>3</id><message>hi</message><timestamp>1700000000000</timestamp>` +
 		`<npHandle>a</npHandle><thumbsup>2</thumbsup><thumbsdown>0</thumbsdown><yourthumb>-1</yourthumb></comment></comments>`
 	if string(got) != want {
 		t.Errorf("got %s", got)
