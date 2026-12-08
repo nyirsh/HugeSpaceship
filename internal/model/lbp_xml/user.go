@@ -39,7 +39,7 @@ type User struct {
 	Lists                     int             `xml:"lists"`
 	ListsQuota                int             `xml:"lists_quota"`
 	HeartCount                int             `xml:"heartCount" db:"heart_count"`
-	ReviewCount               int             `xml:"reviewCount"`
+	ReviewCount               int             `xml:"reviewCount" db:"review_count"`
 	CommentCount              int             `xml:"commentCount" db:"comment_count"`
 	PhotosByMeCount           int             `xml:"photosByMeCount"`
 	PhotosWithMeCount         int             `xml:"photosWithMeCount"`

@@ -209,8 +209,8 @@ func RateReviewHandler() http.HandlerFunc {
 	}
 }
 
-// DeleteReviewHandler answers deleteReview/{slotType}/{id}/{username}: the level's creator deletes a
-// player's review of it. The review stays, shown as deleted by the level's creator.
+// DeleteReviewHandler answers deleteReview/{slotType}/{id}/{username}: a review's author deletes it,
+// or the level's creator does, and then it stays, shown as deleted by the level's creator
 func DeleteReviewHandler() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		id, ok := userLevelID(r)

@@ -14,7 +14,7 @@ var (
 	ErrNotPlayed       = errors.New("the player hasn't played the level")
 	ErrOwnLevel        = errors.New("players can't review or rate their own levels")
 	ErrOwnReview       = errors.New("players can't rate their own reviews")
-	ErrNotLevelCreator = errors.New("only the level's creator deletes its reviews")
+	ErrNotLevelCreator = errors.New("only a review's author or the level's creator deletes it")
 )
 
 // Review is a review of a level, with the reviewer's thumb for the level, the thumbs the review got
@@ -167,16 +167,22 @@ func RateReview(conn *pgxpool.Conn, levelID uint64, reviewer string, user uuid.U
 	return err
 }
 
-// DeleteReview marks a player's review of a level deleted by the level's creator, for the
-// creator only, as Lighthouse does. A review that doesn't exist gives pgx.ErrNoRows.
+// DeleteReview deletes a player's review of a level. Its author deletes it outright; the level's
+// creator marks it deleted by them, as Lighthouse does, and the game shows it as deleted. Anyone else
+// gets ErrNotLevelCreator, and a review that doesn't exist gives pgx.ErrNoRows.
 func DeleteReview(conn *pgxpool.Conn, levelID uint64, reviewer string, by uuid.UUID) error {
-	id, _, creator, err := reviewOf(conn, levelID, reviewer)
+	id, author, creator, err := reviewOf(conn, levelID, reviewer)
 	if err != nil {
 		return err
 	}
-	if by != creator {
-		return ErrNotLevelCreator
+	ctx := context.Background()
+	switch by {
+	case author:
+		_, err = conn.Exec(ctx, "DELETE FROM reviews WHERE id = $1", id)
+	case creator:
+		_, err = conn.Exec(ctx, "UPDATE reviews SET deleted_by = 'level_author' WHERE id = $1", id)
+	default:
+		err = ErrNotLevelCreator
 	}
-	_, err = conn.Exec(context.Background(), "UPDATE reviews SET deleted_by = 'level_author' WHERE id = $1", id)
 	return err
 }
