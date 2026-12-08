@@ -78,7 +78,10 @@ SELECT
    WHERE sc.slot_type = 'user' AND sc.slot_id = s.id) AS completion_count,
   (SELECT COUNT(1) FROM level_comments AS lc
    WHERE lc.domain = s.domain AND lc.slot_type = 'user' AND lc.slot_id = s.id) AS comment_count,
-  (SELECT COUNT(1) FROM reviews AS rv WHERE rv.slot_id = s.id) AS review_count
+  (SELECT COUNT(1) FROM reviews AS rv WHERE rv.slot_id = s.id) AS review_count,
+  (SELECT COUNT(1) FROM photos AS ph WHERE ph.domain = s.domain AND ph.slottype = 'user' AND ph.slotfield = s.id::text) AS photo_count,
+  (SELECT COUNT(1) FROM photos AS ph WHERE ph.domain = s.domain AND ph.slottype = 'user' AND ph.slotfield = s.id::text
+   AND ph.author = s.uploader) AS author_photo_count
 FROM 
   slots AS s
 LEFT JOIN 

@@ -55,6 +55,10 @@ func GetDeveloperSlotHandler() http.HandlerFunc {
 			if err != nil {
 				slog.Error("Failed to count comments", slog.Any("error", err))
 			}
+			s.PhotoCount, err = db.CountLevelPhotos(conn, db.LevelRef{Domain: domain, Type: "developer", ID: id})
+			if err != nil {
+				slog.Error("Failed to count photos", slog.Any("error", err))
+			}
 		}
 		if err := httpUtils.XMLMarshal(w, &s); err != nil {
 			slog.Error("Failed to send response", slog.Any("error", err))

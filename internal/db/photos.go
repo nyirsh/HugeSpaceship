@@ -150,3 +150,12 @@ func GetSlotPhotos(conn *pgxpool.Conn, slotType string, id uint64, domain uint, 
 	return listPhotos(conn, "p.slottype = $1::slottype AND p.slotfield = $2 AND p.domain = $3",
 		pageSize, pageStart, slotType, strconv.FormatUint(id, 10), domain)
 }
+
+// CountLevelPhotos counts the photos taken in a level
+func CountLevelPhotos(conn *pgxpool.Conn, level LevelRef) (uint64, error) {
+	var count uint64
+	err := conn.QueryRow(context.Background(),
+		"SELECT COUNT(1) FROM photos WHERE domain = $1 AND slottype = $2::slottype AND slotfield = $3",
+		level.Domain, level.Type, strconv.FormatUint(level.ID, 10)).Scan(&count)
+	return count, err
+}

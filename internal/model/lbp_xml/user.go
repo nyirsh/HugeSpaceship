@@ -41,8 +41,8 @@ type User struct {
 	HeartCount                int             `xml:"heartCount" db:"heart_count"`
 	ReviewCount               int             `xml:"reviewCount" db:"review_count"`
 	CommentCount              int             `xml:"commentCount" db:"comment_count"`
-	PhotosByMeCount           int             `xml:"photosByMeCount"`
-	PhotosWithMeCount         int             `xml:"photosWithMeCount"`
+	PhotosByMeCount           int             `xml:"photosByMeCount" db:"photos_by_me_count"`
+	PhotosWithMeCount         int             `xml:"photosWithMeCount" db:"photos_with_me_count"`
 	CommentsEnabled           bool            `xml:"commentsEnabled" db:"comments_enabled"`
 	Location                  common.Location `xml:"location"`
 	LocationX                 int32           `xml:"-" db:"location_x"`

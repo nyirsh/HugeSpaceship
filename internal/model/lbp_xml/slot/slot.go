@@ -64,8 +64,8 @@ type Slot struct {
 	YourLBP2PlayCount uint64  `xml:"yourlbp2PlayCount"`
 	ReviewCount       uint64  `xml:"reviewCount" db:"review_count"`
 	CommentCount      uint64  `xml:"commentCount" db:"comment_count"`
-	PhotoCount        uint64  `xml:"photoCount"`
-	AuthorPhotoCount  uint64  `xml:"authorPhotoCount"`
+	PhotoCount        uint64  `xml:"photoCount" db:"photo_count"`
+	AuthorPhotoCount  uint64  `xml:"authorPhotoCount" db:"author_photo_count"`
 
 	FirstPublishedXML string `xml:"firstPublished"` // These two are strings because otherwise it integer overflows
 	LastUpdatedXML    string `xml:"lastUpdated"`

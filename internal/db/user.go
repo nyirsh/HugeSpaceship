@@ -101,6 +101,8 @@ func GetUserByName(conn *pgxpool.Conn, name string, game common.GameType) (*lbp_
 						(SELECT COUNT(1) FROM favourite_users AS f WHERE f.target_id = users.id) AS heart_count,
 						array_to_string(users.profile_pins, ',') AS pins,
 						(SELECT COUNT(1) FROM profile_comments AS pc WHERE pc.profile_id = users.id) AS comment_count,
+						(SELECT COUNT(1) FROM photos AS ph WHERE ph.author = users.id) AS photos_by_me_count,
+						(SELECT COUNT(DISTINCT ps.photo_id) FROM photo_subjects AS ps WHERE ps.user_id = users.id) AS photos_with_me_count,
 						(SELECT COUNT(1) FROM reviews AS rv JOIN slots AS rs ON rs.id = rv.slot_id
 						 WHERE rv.author_id = users.id AND rs.published) AS review_count,
 						users.entitled_slots - COUNT(s) AS free_slots, 
