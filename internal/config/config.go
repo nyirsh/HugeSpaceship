@@ -57,6 +57,12 @@ type GameAPIConfig struct {
 	// Sent as network_settings.nws' CDNHostName: a bare host name, which the game looks up as it is.
 	// When empty, it's the game API's host name
 	CDNHostName string `env:"CDN_HOST_NAME" usage:"The host name sent to games as CDNHostName, e.g. cdn.example.com (default: the game API's)"`
+	// Words and phrases censored with asterisks in text players write in game, matched by whole word,
+	// ignoring case
+	FilteredWords []string `env:"FILTERED_WORDS" usage:"Words and phrases censored in text players write in game, e.g. word1,two words (default: none)"`
+	// A word list file, one word or phrase per line, filtered as well as FilteredWords. It is read
+	// again when the server gets SIGHUP
+	FilteredWordsFile string `env:"FILTERED_WORDS_FILE" usage:"A file of words and phrases to censor, one per line, # for comments; reloaded on SIGHUP (default: none)"`
 }
 
 var CfgPriority = []string{

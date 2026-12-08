@@ -14,6 +14,7 @@ import (
 	"github.com/HugeSpaceship/HugeSpaceship/internal/http/api/game_api/middlewares"
 	"github.com/HugeSpaceship/HugeSpaceship/internal/http/middleware"
 	resMan "github.com/HugeSpaceship/HugeSpaceship/internal/resources"
+	"github.com/HugeSpaceship/HugeSpaceship/internal/textfilter"
 	"github.com/go-chi/chi/v5"
 	chiMiddleware "github.com/go-chi/chi/v5/middleware"
 	"github.com/go-chi/render"
@@ -25,7 +26,7 @@ func ResourceBootstrap(group chi.Router, res *resMan.ResourceManager, pool *pgxp
 	group.With(middleware.DBCtxMiddleware(pool), middlewares.TicketAuthMiddleware).Get("/r/{hash}", resources.GetResourceHandler(res))
 }
 
-func APIBootstrap(r chi.Router, cfg *config.Config, res *resMan.ResourceManager, pool *pgxpool.Pool) {
+func APIBootstrap(r chi.Router, cfg *config.Config, res *resMan.ResourceManager, pool *pgxpool.Pool, filter *textfilter.Live) {
 	r.Use(middlewares.PSPVersionMiddleware, middlewares.ServerHeaderMiddleware)
 
 	r.Use(chiMiddleware.RequestID)
@@ -85,7 +86,7 @@ func APIBootstrap(r chi.Router, cfg *config.Config, res *resMan.ResourceManager,
 	xmlAPI.Post("/updateUser", users.UpdateUserHandler())
 
 	xmlAPI.Post("/showModerated", moderation.ShowModeratedHandler())
-	xmlAPI.Post("/filter", moderation.FilterHandler())
+	xmlAPI.Post("/filter", moderation.FilterHandler(filter))
 
 	// Photo
 	xmlAPI.Post("/uploadPhoto", photos.UploadPhoto())
