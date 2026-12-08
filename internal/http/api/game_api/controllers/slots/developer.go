@@ -28,8 +28,8 @@ func newDeveloperSlot(id uint64) DeveloperSlot {
 	return DeveloperSlot{Type: "developer", ID: id, CommentsEnabled: true, ReviewsEnabled: true}
 }
 
-// parseDeveloperSlotID reads a developer level's ID from the path: a number above 0
-func parseDeveloperSlotID(r *http.Request) (uint64, bool) {
+// parseSlotID reads a level's ID from the path: a number above 0
+func parseSlotID(r *http.Request) (uint64, bool) {
 	id, err := strconv.ParseUint(r.PathValue("id"), 10, 64)
 	return id, err == nil && id != 0
 }
@@ -37,7 +37,7 @@ func parseDeveloperSlotID(r *http.Request) (uint64, bool) {
 // GetDeveloperSlotHandler answers s/developer/{id}
 func GetDeveloperSlotHandler() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		id, ok := parseDeveloperSlotID(r)
+		id, ok := parseSlotID(r)
 		if !ok {
 			httpUtils.HttpLog(w, http.StatusBadRequest, "Invalid level id")
 			return
@@ -60,12 +60,18 @@ func GetDeveloperSlotsHandler() http.HandlerFunc {
 	}
 }
 
-// PlayDeveloperSlotHandler answers play/developer/{id}, sent when a player starts a developer
-// level. Plays are only recorded for published levels, so this one is acknowledged and dropped.
-func PlayDeveloperSlotHandler() http.HandlerFunc {
+// slotTypeWithID reports whether a level type is one the game knows by ID: user (published by a
+// player) or developer (the game's own)
+func slotTypeWithID(slotType string) bool {
+	return slotType == "user" || slotType == "developer"
+}
+
+// PlaySlotHandler answers play/{slotType}/{id}, sent when a player starts a level. Plays have nowhere
+// to be stored since the plays table was dropped, so they're acknowledged and dropped.
+func PlaySlotHandler() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if _, ok := parseDeveloperSlotID(r); !ok {
-			httpUtils.HttpLog(w, http.StatusBadRequest, "Invalid level id")
+		if _, ok := parseSlotID(r); !ok || !slotTypeWithID(r.PathValue("slotType")) {
+			httpUtils.HttpLog(w, http.StatusBadRequest, "Invalid level")
 			return
 		}
 		w.WriteHeader(http.StatusOK)

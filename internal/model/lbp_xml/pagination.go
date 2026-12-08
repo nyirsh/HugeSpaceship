@@ -56,3 +56,17 @@ pastPageStart:
 func (p PaginationData) GetData() (uint, uint) {
 	return p.Size, p.Start
 }
+
+// GetPage reads pageStart (from 1) and pageSize from a request, falling back to the first page of
+// defaultSize, and never more than maxSize at a time
+func GetPage(r *http.Request, defaultSize, maxSize uint64) (start, size uint64) {
+	start, err := strconv.ParseUint(r.URL.Query().Get("pageStart"), 10, 64)
+	if err != nil || start == 0 {
+		start = 1
+	}
+	size, err = strconv.ParseUint(r.URL.Query().Get("pageSize"), 10, 64)
+	if err != nil || size == 0 {
+		size = defaultSize
+	}
+	return start, min(size, maxSize)
+}

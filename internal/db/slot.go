@@ -167,3 +167,11 @@ func UpdateSlot(conn *pgxpool.Conn, slot *slot.Upload) error {
 	}
 	return err
 }
+
+// CountPublishedSlots counts the levels published on a platform domain (0 PS3, 1 Vita, 2 PSP)
+func CountPublishedSlots(conn *pgxpool.Conn, domain uint) (uint64, error) {
+	var total uint64
+	err := conn.QueryRow(context.Background(),
+		"SELECT COUNT(1) FROM slots WHERE domain = $1 AND published", domain).Scan(&total)
+	return total, err
+}

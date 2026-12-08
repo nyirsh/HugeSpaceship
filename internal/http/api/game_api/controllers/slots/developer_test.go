@@ -39,12 +39,55 @@ func TestGetDeveloperSlotsHandler(t *testing.T) {
 	}
 }
 
-func TestPlayDeveloperSlotHandler(t *testing.T) {
-	r := httptest.NewRequest("POST", "/play/developer/5", nil)
-	r.SetPathValue("id", "5")
-	w := httptest.NewRecorder()
-	PlayDeveloperSlotHandler()(w, r)
-	if w.Code != 200 {
-		t.Errorf("got %d, want 200", w.Code)
+func TestPlaySlotHandler(t *testing.T) {
+	tests := []struct {
+		slotType, id string
+		want         int
+	}{
+		{"user", "1", 200},
+		{"developer", "5", 200},
+		{"pod", "1", 400},
+		{"user", "0", 400},
+		{"user", "x", 400},
+	}
+	for _, test := range tests {
+		r := httptest.NewRequest("POST", "/play/x/y", nil)
+		r.SetPathValue("slotType", test.slotType)
+		r.SetPathValue("id", test.id)
+		w := httptest.NewRecorder()
+		PlaySlotHandler()(w, r)
+		if w.Code != test.want {
+			t.Errorf("play/%s/%s: got %d, want %d", test.slotType, test.id, w.Code, test.want)
+		}
+	}
+}
+
+func TestTopScoresHandler(t *testing.T) {
+	tests := []struct {
+		slotType, id, players string
+		want                  int
+	}{
+		{"user", "1", "1", 200},
+		{"developer", "12", "4", 200},
+		{"user", "1", "0", 400},
+		{"user", "1", "5", 400},
+		{"moon", "1", "1", 400},
+		{"user", "0", "1", 400},
+	}
+	for _, test := range tests {
+		r := httptest.NewRequest("GET", "/topscores/x/y/z", nil)
+		r.SetPathValue("slotType", test.slotType)
+		r.SetPathValue("id", test.id)
+		r.SetPathValue("type", test.players)
+		w := httptest.NewRecorder()
+		TopScoresHandler()(w, r)
+		if w.Code != test.want {
+			t.Errorf("topscores/%s/%s/%s: got %d, want %d", test.slotType, test.id, test.players, w.Code, test.want)
+		}
+		if test.want == 200 {
+			if want := `<scores yourScore="0" yourRank="0" totalNumScores="0"></scores>`; w.Body.String() != want {
+				t.Errorf("got %s, want %s", w.Body.String(), want)
+			}
+		}
 	}
 }

@@ -9,8 +9,8 @@ import (
 
 // Photos is an LBP XML friendly list of photos
 type Photos struct {
-	XMLName xml.Name `xml.Name:"photos"`
-	Photos  []Photo  `xml:"slots,omitempty"`
+	XMLName xml.Name `xml:"photos"`
+	Photos  []Photo  `xml:"photo"`
 }
 
 // Photo is the structure for LBP photos

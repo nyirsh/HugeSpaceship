@@ -76,3 +76,32 @@ func GetPhotos(conn *pgxpool.Conn, by uuid.UUID, pageSize, pageStart uint64, dom
 
 	return
 }
+
+// GetSlotPhotos returns the photos taken in a level: slotType is user or developer, and id its ID.
+// pageStart counts from 1, as the game's does. Subjects aren't included.
+func GetSlotPhotos(conn *pgxpool.Conn, slotType string, id uint64, domain uint, pageSize, pageStart uint64) ([]photos.Photo, error) {
+	offset := uint64(0)
+	if pageStart > 1 {
+		offset = pageStart - 1
+	}
+	rows, err := conn.Query(context.Background(),
+		`SELECT p.id, COALESCE(u.username, ''), p.small, p.medium, p.large, p.plan
+		 FROM photos p LEFT JOIN users u ON u.id = p.author
+		 WHERE p.slottype = $1::slottype AND p.slotfield = $2 AND p.domain = $3
+		 ORDER BY p.id DESC LIMIT $4 OFFSET $5`,
+		slotType, strconv.FormatUint(id, 10), domain, pageSize, offset)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	out := []photos.Photo{}
+	for rows.Next() {
+		photo := photos.Photo{Slot: photos.PhotoSlot{Type: slotType, ID: int64(id)}}
+		if err := rows.Scan(&photo.ID, &photo.Author, &photo.Small, &photo.Medium, &photo.Large, &photo.Plan); err != nil {
+			return nil, err
+		}
+		out = append(out, photo)
+	}
+	return out, rows.Err()
+}

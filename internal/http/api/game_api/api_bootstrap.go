@@ -53,6 +53,7 @@ func APIBootstrap(r chi.Router, cfg *config.Config, res *resMan.ResourceManager,
 	xmlAPI := digestRequiredAPI.With(render.SetContentType(render.ContentTypeXML))
 	xmlAPI.Get("/user/{username}", users.UserGetHandler())
 	xmlAPI.Get("/users", users.UsersGetHandler())
+	xmlAPI.Get("/myFriends", users.MyFriendsHandler())
 
 	xmlAPI.Get("/privacySettings", settings.GetPrivacySettingsHandler())
 	xmlAPI.Post("/privacySettings", settings.SetPrivacySettingsHandler())
@@ -74,12 +75,15 @@ func APIBootstrap(r chi.Router, cfg *config.Config, res *resMan.ResourceManager,
 	xmlAPI.Get("/slots/highestRated", slots.HighestRatedLevelsHandler())
 
 	xmlAPI.Get("/slots/developer", slots.GetDeveloperSlotsHandler())
+	xmlAPI.Get("/slots/mmpicks", controllers.EmptyListHandler("slots")) // no team picks yet
+	xmlAPI.Get("/planetStats", controllers.PlanetStatsHandler())
 
 	xmlAPI.Get("/s/user/{id}", slots.GetSlotHandler())
 	xmlAPI.Get("/s/developer/{id}", slots.GetDeveloperSlotHandler())
-	xmlAPI.Post("/play/developer/{id}", slots.PlayDeveloperSlotHandler())
+	xmlAPI.Post("/play/{slotType}/{id}", slots.PlaySlotHandler())
 
 	xmlAPI.Post("/scoreboard/{levelType}/{levelID}", slots.UploadScoreHandler())
+	xmlAPI.Get("/topscores/{slotType}/{id}/{type}", slots.TopScoresHandler())
 
 	xmlAPI.Post("/startPublish", slots.StartPublishHandler(res))
 	xmlAPI.Post("/publish", slots.PublishHandler())
@@ -92,6 +96,7 @@ func APIBootstrap(r chi.Router, cfg *config.Config, res *resMan.ResourceManager,
 	// Photo
 	xmlAPI.Post("/uploadPhoto", photos.UploadPhoto())
 	xmlAPI.Post("/photos/by", photos.GetPhotosBy())
+	xmlAPI.Get("/photos/{slotType}/{id}", photos.GetSlotPhotosHandler())
 
 	// Resource management/moderation
 	xmlAPI.Post("/showNotUploaded", resources.ShowNotUploadedHandler(res))
