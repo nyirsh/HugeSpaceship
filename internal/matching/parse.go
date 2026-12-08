@@ -18,7 +18,24 @@ type RoomData struct {
 	RoomState         *int     `json:"RoomState"`
 	HostMood          *int     `json:"HostMood"`
 	Mood              *int     `json:"Mood"`
-	PassedNoJoinPoint *bool    `json:"PassedNoJoinPoint"`
+	PassedNoJoinPoint *Flag    `json:"PassedNoJoinPoint"`
+}
+
+// Flag is a yes or no the game sends as true or false, or as a number, 0 for no
+type Flag bool
+
+func (f *Flag) UnmarshalJSON(b []byte) error {
+	var yes bool
+	if err := json.Unmarshal(b, &yes); err == nil {
+		*f = Flag(yes)
+		return nil
+	}
+	var n float64
+	if err := json.Unmarshal(b, &n); err != nil {
+		return err
+	}
+	*f = n != 0
+	return nil
 }
 
 // slots is the levels a message names: the game sends either one Slot or a list of Slots

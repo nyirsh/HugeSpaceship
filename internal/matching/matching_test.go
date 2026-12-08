@@ -17,6 +17,15 @@ func TestParse(t *testing.T) {
 			func(d RoomData) bool {
 				return len(d.slots()) == 1 && d.slots()[0][0] == 5 && d.RoomState != nil && *d.RoomState == 0
 			}},
+		// The game sends PassedNoJoinPoint as a number when it enters a level
+		{`[UpdateMyPlayerData,["Player":"nyirsh-","Slot":[1,2],"RoomState":1,"PassedNoJoinPoint":0,"Comp":0,"MoveConnected":false]]`, "UpdateMyPlayerData",
+			func(d RoomData) bool {
+				return d.slots()[0][1] == 2 && d.PassedNoJoinPoint != nil && !bool(*d.PassedNoJoinPoint)
+			}},
+		{`[CreateRoom,["Players":["nyirsh-"],"NAT":[2],"Slots":[[1,2]],"RoomState":1,"HostMood":3,"PassedNoJoinPoint":1,"Location":[0xc0a86b14],"Language":1,"BuildVersion":0,"Search":"Cool"]]`, "CreateRoom",
+			func(d RoomData) bool { return d.Slots[0][1] == 2 && bool(*d.PassedNoJoinPoint) && *d.HostMood == 3 }},
+		{`[CreateRoom,["PassedNoJoinPoint":true]]`, "CreateRoom",
+			func(d RoomData) bool { return bool(*d.PassedNoJoinPoint) }},
 		{`[UpdatePlayersInRoom,["Players":["nyirsh-"]]]`, "UpdatePlayersInRoom",
 			func(d RoomData) bool { return len(d.Players) == 1 && d.Players[0] == "nyirsh-" }},
 		// Addresses are bare hex, sometimes mangled, and are dropped
@@ -31,7 +40,7 @@ func TestParse(t *testing.T) {
 			t.Errorf("Parse(%s) = %q, %+v, %v", c.body, method, data, err)
 		}
 	}
-	for _, bad := range []string{"", "[", "[,]", "[UpdateMyPlayerData]", `[UpdateMyPlayerData,"x"]`, `[A,["x":]]`} {
+	for _, bad := range []string{"", "[", "[,]", "[UpdateMyPlayerData]", `[UpdateMyPlayerData,"x"]`, `[A,["x":]]`, `[A,["PassedNoJoinPoint":"yes"]]`} {
 		if _, _, err := Parse(bad); err == nil {
 			t.Errorf("Parse(%q) didn't fail", bad)
 		}

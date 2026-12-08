@@ -264,13 +264,13 @@ func (s *Store) Execute(method string, data RoomData, p Player) (int, *RoomMatch
 		}
 		applyRoomData(r, data, slot)
 		if data.PassedNoJoinPoint != nil {
-			r.PassedNoJoinPoint = *data.PassedNoJoinPoint
+			r.PassedNoJoinPoint = bool(*data.PassedNoJoinPoint)
 		}
 		r.lastContact = s.now()
 		return StatusOK, nil
 
 	case "CreateRoom":
-		passed := data.PassedNoJoinPoint != nil && *data.PassedNoJoinPoint
+		passed := data.PassedNoJoinPoint != nil && bool(*data.PassedNoJoinPoint)
 		r := s.roomOrCreate(p, data.nat(), passed)
 		if r.host() != p.Username {
 			// The player leaves the room they joined to host their own
