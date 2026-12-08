@@ -21,5 +21,7 @@ func NotificationController() http.HandlerFunc {
 		//
 		//c.Data(200, "text/xml", notificationBuf.Bytes())
 
+		// No notifications: an explicit empty 200, rather than nothing written
+		w.WriteHeader(http.StatusOK)
 	}
 }

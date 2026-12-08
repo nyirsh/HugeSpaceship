@@ -253,3 +253,36 @@ func UpdateUser(conn *pgxpool.Conn, id uuid.UUID, update *lbp_xml.UpdateUser) er
 	err = tx.Commit(context.Background())
 	return err
 }
+
+// GetPrivacySettings returns who can see a user's levels and profile: all, psn or game, or an empty
+// string for a column that was never set
+func GetPrivacySettings(conn *pgxpool.Conn, id uuid.UUID) (levels string, profile string, err error) {
+	var l, p *string
+	err = conn.QueryRow(context.Background(),
+		"SELECT level_visibility::text, profile_visibility::text FROM users WHERE id = $1", id).Scan(&l, &p)
+	if l != nil {
+		levels = *l
+	}
+	if p != nil {
+		profile = *p
+	}
+	return levels, profile, err
+}
+
+// SetPrivacySettings sets who can see a user's levels and profile; an empty value leaves its column
+// as it is
+func SetPrivacySettings(conn *pgxpool.Conn, id uuid.UUID, levels string, profile string) error {
+	_, err := conn.Exec(context.Background(),
+		`UPDATE users SET level_visibility = COALESCE(NULLIF($2, '')::privacy, level_visibility),
+		                  profile_visibility = COALESCE(NULLIF($3, '')::privacy, profile_visibility)
+		 WHERE id = $1`, id, levels, profile)
+	return err
+}
+
+// CountActivePlayers counts the players with a game session that hasn't expired
+func CountActivePlayers(conn *pgxpool.Conn) (int64, error) {
+	var count int64
+	err := conn.QueryRow(context.Background(),
+		"SELECT COUNT(DISTINCT userId) FROM sessions WHERE expiry > now()").Scan(&count)
+	return count, err
+}

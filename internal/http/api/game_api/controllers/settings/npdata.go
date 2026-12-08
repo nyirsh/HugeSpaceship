@@ -7,5 +7,6 @@ import (
 func NpDataEndpoint() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		//TODO: Add NPData support for matching
+		w.WriteHeader(http.StatusOK)
 	}
 }

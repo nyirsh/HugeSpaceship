@@ -6,6 +6,9 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"github.com/HugeSpaceship/HugeSpaceship/testdata"
+	"image"
+	"image/draw"
+	"image/png"
 	"io"
 	"os"
 	"reflect"
@@ -43,6 +46,19 @@ func TestDecompressImage(t *testing.T) {
 
 }
 
+// pixelHash is the SHA-256 of a PNG's pixels as 8-bit RGBA, which, unlike the PNG's bytes, doesn't
+// change when Go's PNG encoder compresses differently
+func pixelHash(t *testing.T, pngData []byte) string {
+	img, err := png.Decode(bytes.NewReader(pngData))
+	if err != nil {
+		t.Fatalf("IMGToPNG() wrote an invalid PNG: %v", err)
+	}
+	pixels := image.NewNRGBA(img.Bounds())
+	draw.Draw(pixels, pixels.Bounds(), img, img.Bounds().Min, draw.Src)
+	sum := sha256.Sum256(pixels.Pix)
+	return hex.EncodeToString(sum[:])
+}
+
 func TestIMGToPNG(t *testing.T) {
 	type args struct {
 		r io.Reader
@@ -59,7 +75,7 @@ func TestIMGToPNG(t *testing.T) {
 			args: args{
 				r: bytes.NewBuffer(mustBytes(os.ReadFile("../../testdata/image/test.dds"))),
 			},
-			wantHash: "f058a07ad5c855c41261b301aa3235a68db3be1481c419f9a1b30ed441053d24",
+			wantHash: "50764b5005cda7edef89733ae2835338fa50e0b03375e9a4431dd5b9c2928a2c",
 			wantErr:  false,
 		},
 		{
@@ -79,17 +95,17 @@ func TestIMGToPNG(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			hash := sha256.New()
-			err := IMGToPNG(tt.args.r, hash)
+			var out bytes.Buffer
+			err := IMGToPNG(tt.args.r, &out)
 			if (err != nil) != tt.wantErr {
 				t.Errorf("IMGToPNG() error = %v, wantErr %v", err, tt.wantErr)
 				return
 			}
 
 			if !tt.wantErr {
-				gotHash := hex.EncodeToString(hash.Sum(nil))
+				gotHash := pixelHash(t, out.Bytes())
 				if gotHash != tt.wantHash {
-					t.Errorf("IMGToPNG() gotHash = %0x, want %0x", gotHash, tt.wantHash)
+					t.Errorf("IMGToPNG() pixels' hash = %s, want %s", gotHash, tt.wantHash)
 				}
 			}
 		})

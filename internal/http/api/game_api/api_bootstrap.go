@@ -42,12 +42,19 @@ func APIBootstrap(r chi.Router, cfg *config.Config, res *resMan.ResourceManager,
 
 	// LittleBigPlanet compatible GameAPI with digest calculation
 	digestRequiredAPI := authGameAPI.With(middlewares.DigestMiddleware(cfg))
-	digestRequiredAPI.Post("/match", match.MatchmakingEndpoint())            // Matchmaking room management
-	digestRequiredAPI.Post("/upload/{hash}", resources.UploadResources(res)) // resource uploading
+	digestRequiredAPI.Post("/match", match.MatchmakingEndpoint())                     // Matchmaking room management
+	digestRequiredAPI.Post("/upload/{hash}", resources.UploadResources(res))          // resource uploading
+	digestRequiredAPI.Get("/totalPlayerCount", controllers.TotalPlayerCountHandler()) // plain text
+	digestRequiredAPI.Post("/update_my_pins", users.UpdatePinsHandler())              // JSON
 
 	// GameAPI with automatic content type
 	xmlAPI := digestRequiredAPI.With(render.SetContentType(render.ContentTypeXML))
 	xmlAPI.Get("/user/{username}", users.UserGetHandler())
+	xmlAPI.Get("/users", users.UsersGetHandler())
+
+	xmlAPI.Get("/privacySettings", settings.GetPrivacySettingsHandler())
+	xmlAPI.Post("/privacySettings", settings.SetPrivacySettingsHandler())
+	xmlAPI.Get("/t_conf", controllers.TelemetryConfigHandler())
 
 	xmlAPI.Post("/npdata", settings.NpDataEndpoint())
 	xmlAPI.Get("/notification", controllers.NotificationController()) // Stub
@@ -64,7 +71,11 @@ func APIBootstrap(r chi.Router, cfg *config.Config, res *resMan.ResourceManager,
 	xmlAPI.Get("/slots/cool", slots.HighestRatedLevelsHandler())
 	xmlAPI.Get("/slots/highestRated", slots.HighestRatedLevelsHandler())
 
+	xmlAPI.Get("/slots/developer", slots.GetDeveloperSlotsHandler())
+
 	xmlAPI.Get("/s/user/{id}", slots.GetSlotHandler())
+	xmlAPI.Get("/s/developer/{id}", slots.GetDeveloperSlotHandler())
+	xmlAPI.Post("/play/developer/{id}", slots.PlayDeveloperSlotHandler())
 
 	xmlAPI.Post("/scoreboard/{levelType}/{levelID}", slots.UploadScoreHandler())
 
@@ -88,5 +99,11 @@ func APIBootstrap(r chi.Router, cfg *config.Config, res *resMan.ResourceManager,
 	// These need to be implemented at some point
 	xmlAPI.Get("/promotions", controllers.StubEndpoint())
 	xmlAPI.Get("/user/{username}/playlists", controllers.StubEndpoint())
+	xmlAPI.Get("/farc_hashes", controllers.StubEndpoint())
+
+	// Lists the server doesn't keep yet: always empty
+	xmlAPI.Get("/slots/lolcatftw/{username}", controllers.EmptyListHandler("slots"))
+	xmlAPI.Get("/favouriteSlots/{username}", controllers.EmptyListHandler("favouriteSlots"))
+	xmlAPI.Get("/favouriteUsers/{username}", controllers.EmptyListHandler("favouriteUsers"))
 
 }
