@@ -93,6 +93,12 @@ func GetUserByName(conn *pgxpool.Conn, name string, game common.GameType) (*lbp_
 						users.entitled_slots, users.comments_enabled, users.location_x, users.location_y,
 						COALESCE(users.boo_icon, '') AS boo_icon, COALESCE(users.meh_icon, '') AS meh_icon, COALESCE(users.yay_icon, '') AS yay_icon,
 						users.level_visibility::text AS level_visibility, users.profile_visibility::text AS profile_visibility,
+						(SELECT COUNT(1) FROM hearts AS h JOIN slots AS hs ON hs.id = h.slot_id
+						 WHERE h.owner = users.id AND hs.published) AS favourite_slot_count,
+						(SELECT COUNT(1) FROM favourite_users AS f WHERE f.user_id = users.id) AS favourite_user_count,
+						(SELECT COUNT(1) FROM queued_slots AS q JOIN slots AS qs ON qs.id = q.slot_id
+						 WHERE q.user_id = users.id AND qs.published) AS queued_slot_count,
+						(SELECT COUNT(1) FROM favourite_users AS f WHERE f.target_id = users.id) AS heart_count,
 						users.entitled_slots - COUNT(s) AS free_slots, 
 						COUNT(s) AS used_slots,
 						COALESCE(CASE $2::text

@@ -101,6 +101,17 @@ func APIBootstrap(r chi.Router, cfg *config.Config, res *resMan.ResourceManager,
 	xmlAPI.Get("/topchallengescores/{slotType}/{id}/{challengeId}/{type}", slots.TopScoresHandler())
 	xmlAPI.Post("/dpadrate/user/{id}", slots.DPadRateHandler())
 
+	// Hearts and the play-later queue (lolcatftw)
+	xmlAPI.Post("/favourite/slot/{slotType}/{id}", slots.HeartSlotHandler())
+	xmlAPI.Post("/unfavourite/slot/{slotType}/{id}", slots.UnheartSlotHandler())
+	xmlAPI.Post("/favourite/user/{username}", users.HeartUserHandler())
+	xmlAPI.Post("/unfavourite/user/{username}", users.UnheartUserHandler())
+	xmlAPI.Post("/lolcatftw/add/{slotType}/{id}", slots.QueueSlotHandler())
+	xmlAPI.Post("/lolcatftw/remove/{slotType}/{id}", slots.UnqueueSlotHandler())
+	xmlAPI.Post("/lolcatftw/clear", slots.ClearQueueHandler())
+	xmlAPI.Get("/favouriteSlots/{username}", slots.HeartedSlotsHandler())
+	xmlAPI.Get("/favouriteUsers/{username}", users.HeartedUsersHandler())
+
 	xmlAPI.Post("/startPublish", slots.StartPublishHandler(res))
 	xmlAPI.Post("/publish", slots.PublishHandler())
 	xmlAPI.Post("/unpublish/{id}", slots.UnPublishHandler())
@@ -126,11 +137,9 @@ func APIBootstrap(r chi.Router, cfg *config.Config, res *resMan.ResourceManager,
 	xmlAPI.Get("/farc_hashes", controllers.StubEndpoint())
 
 	// Lists the server doesn't keep yet: always empty
-	xmlAPI.Get("/slots/lolcatftw/{username}", controllers.EmptyListHandler("slots"))
+	xmlAPI.Get("/slots/lolcatftw/{username}", slots.QueuedSlotsHandler())
 	xmlAPI.Get("/slots/busiest", controllers.EmptyListHandler("slots"))              // rooms aren't tracked by level yet
 	xmlAPI.Get("/slots/like/{slotType}/{id}", controllers.EmptyListHandler("slots")) // levels like one level: needs tags
 	xmlAPI.Get("/slots/tag", controllers.EmptyListHandler("slots"))                  // tags aren't stored yet
-	xmlAPI.Get("/favouriteSlots/{username}", controllers.EmptyListHandler("favouriteSlots"))
-	xmlAPI.Get("/favouriteUsers/{username}", controllers.EmptyListHandler("favouriteUsers"))
 
 }

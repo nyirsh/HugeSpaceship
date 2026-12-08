@@ -38,7 +38,7 @@ type User struct {
 	Lbp3FreeSlots             int             `xml:"lbp3FreeSlots"`
 	Lists                     int             `xml:"lists"`
 	ListsQuota                int             `xml:"lists_quota"`
-	HeartCount                int             `xml:"heartCount"`
+	HeartCount                int             `xml:"heartCount" db:"heart_count"`
 	ReviewCount               int             `xml:"reviewCount"`
 	CommentCount              int             `xml:"commentCount"`
 	PhotosByMeCount           int             `xml:"photosByMeCount"`
@@ -47,9 +47,9 @@ type User struct {
 	Location                  common.Location `xml:"location"`
 	LocationX                 int32           `xml:"-" db:"location_x"`
 	LocationY                 int32           `xml:"-" db:"location_y"`
-	FavouriteSlotCount        int             `xml:"favouriteSlotCount"` // the game reads these three in camelCase
-	FavouriteUserCount        int             `xml:"favouriteUserCount"`
-	QueuedLevelCount          int             `xml:"lolcatftwCount"`
+	FavouriteSlotCount        int             `xml:"favouriteSlotCount" db:"favourite_slot_count"` // the game reads these three in camelCase
+	FavouriteUserCount        int             `xml:"favouriteUserCount" db:"favourite_user_count"`
+	QueuedLevelCount          int             `xml:"lolcatftwCount" db:"queued_slot_count"`
 	Pins                      string          `xml:"pins"`
 	StaffChallengeGoldCount   string          `xml:"staffchallengegoldcount"`
 	StaffChallengeSilverCount string          `xml:"staffchallengesilvercount"`

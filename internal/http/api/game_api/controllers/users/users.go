@@ -58,6 +58,12 @@ func newPaginatedUserList(users []*lbp_xml.User) PaginatedUserList {
 // lookUpUsers finds the players named in the request's u parameters, skipping those who don't play
 // here. It answers the request itself when that fails, and returns false.
 func lookUpUsers(w http.ResponseWriter, r *http.Request) ([]*lbp_xml.User, bool) {
+	return usersByName(w, r, requestedUsernames(r))
+}
+
+// usersByName finds the named players, skipping those who don't play here. It answers the request
+// itself when that fails, and returns false.
+func usersByName(w http.ResponseWriter, r *http.Request, names []string) ([]*lbp_xml.User, bool) {
 	conn, err := db.GetRequestConnection(r)
 	if err != nil {
 		panic(err)
@@ -65,7 +71,7 @@ func lookUpUsers(w http.ResponseWriter, r *http.Request) ([]*lbp_xml.User, bool)
 	session := utils.GetContextValue[auth.Session](r.Context(), "session")
 
 	users := []*lbp_xml.User{}
-	for _, name := range requestedUsernames(r) {
+	for _, name := range names {
 		user, err := db.GetUserByName(conn, name, session.Game)
 		if errors.Is(err, pgx.ErrNoRows) {
 			continue
