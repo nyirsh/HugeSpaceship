@@ -57,7 +57,7 @@ func APIBootstrap(r chi.Router, cfg *config.Config, res *resMan.ResourceManager,
 	xmlAPI.Get("/t_conf", controllers.TelemetryConfigHandler())
 
 	xmlAPI.Post("/npdata", settings.NpDataEndpoint())
-	xmlAPI.Get("/notification", controllers.NotificationController()) // Stub
+	xmlAPI.Get("/notification", controllers.NotificationController())
 	xmlAPI.Post("/goodbye", auth.LogoutHandler())
 	xmlAPI.Get("/news", controllers.NewsHandler())
 	xmlAPI.Get("/news/{id}", controllers.LBP2NewsHandler())
