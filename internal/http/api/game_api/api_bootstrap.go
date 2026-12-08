@@ -68,6 +68,7 @@ func APIBootstrap(r chi.Router, cfg *config.Config, res *resMan.ResourceManager,
 	xmlAPI.Get("/news", controllers.NewsHandler())
 	xmlAPI.Get("/news/{id}", controllers.LBP2NewsHandler())
 	xmlAPI.Get("/stream", slots.StreamHandler())
+	xmlAPI.Get("/stream/user2/{username}", slots.PlayerStreamHandler())
 
 	xmlAPI.Get("/slots", slots.GetSlotsHandler())
 	xmlAPI.Get("/slots/by", slots.GetSlotsByHandler())
@@ -116,6 +117,12 @@ func APIBootstrap(r chi.Router, cfg *config.Config, res *resMan.ResourceManager,
 	xmlAPI.Post("/unpublish/{id}", slots.UnPublishHandler())
 	xmlAPI.Post("/updateUser", users.UpdateUserHandler())
 
+	// Profile comments
+	xmlAPI.Get("/userComments/{username}", users.UserCommentsHandler())
+	xmlAPI.Post("/postUserComment/{username}", users.PostUserCommentHandler())
+	xmlAPI.Post("/deleteUserComment/{username}", users.DeleteUserCommentHandler())
+	xmlAPI.Post("/rateUserComment/{username}", users.RateUserCommentHandler())
+
 	xmlAPI.Post("/showModerated", moderation.ShowModeratedHandler())
 	xmlAPI.Post("/filter", moderation.FilterHandler(filter))
 
@@ -139,6 +146,7 @@ func APIBootstrap(r chi.Router, cfg *config.Config, res *resMan.ResourceManager,
 	xmlAPI.Get("/slots/busiest", slots.BusiestLevelsHandler()) // levels players are in right now
 
 	// Lists the server doesn't keep yet: always empty
+	xmlAPI.Get("/reviewsBy/{username}", controllers.EmptyListHandler("reviews"))     // reviews aren't stored yet
 	xmlAPI.Get("/slots/like/{slotType}/{id}", controllers.EmptyListHandler("slots")) // levels like one level: needs tags
 	xmlAPI.Get("/slots/tag", controllers.EmptyListHandler("slots"))                  // tags aren't stored yet
 

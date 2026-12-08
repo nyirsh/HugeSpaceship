@@ -1,10 +1,12 @@
 package users
 
 import (
+	"encoding/xml"
 	"github.com/HugeSpaceship/HugeSpaceship/internal/db"
 	"github.com/HugeSpaceship/HugeSpaceship/internal/model/auth"
 	"github.com/HugeSpaceship/HugeSpaceship/internal/model/lbp_xml"
 	"github.com/HugeSpaceship/HugeSpaceship/internal/utils"
+	"io"
 	"log/slog"
 	"net/http"
 )
@@ -18,16 +20,21 @@ func UpdateUserHandler() http.HandlerFunc {
 
 		session := utils.GetContextValue[auth.Session](r.Context(), "session")
 
-		userUpdate, err := utils.XMLUnmarshal[lbp_xml.UpdateUser](r)
+		// The profile and the planets come in one <user> body, so read it once and parse it twice
+		body, err := io.ReadAll(io.LimitReader(r.Body, 64*1024))
 		if err != nil {
+			utils.HttpLog(w, http.StatusBadRequest, "Failed to read the update")
+			return
+		}
+		userUpdate := new(lbp_xml.UpdateUser)
+		planetUpdate := new(lbp_xml.PlanetUpdate)
+		if err := xml.Unmarshal(body, userUpdate); err != nil {
 			slog.Error("Failed to unmarshal XML", "err", err)
 			w.WriteHeader(http.StatusBadRequest)
 			return
 		}
-
-		planetUpdate, er2 := utils.XMLUnmarshal[lbp_xml.PlanetUpdate](r)
-		if er2 != nil {
-			slog.Debug("Failed to unmarshal planet update XML", "err", er2)
+		if err := xml.Unmarshal(body, planetUpdate); err != nil {
+			slog.Debug("Failed to unmarshal planet update XML", "err", err)
 			w.WriteHeader(http.StatusBadRequest)
 			return
 		}

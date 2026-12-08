@@ -40,7 +40,7 @@ type User struct {
 	ListsQuota                int             `xml:"lists_quota"`
 	HeartCount                int             `xml:"heartCount" db:"heart_count"`
 	ReviewCount               int             `xml:"reviewCount"`
-	CommentCount              int             `xml:"commentCount"`
+	CommentCount              int             `xml:"commentCount" db:"comment_count"`
 	PhotosByMeCount           int             `xml:"photosByMeCount"`
 	PhotosWithMeCount         int             `xml:"photosWithMeCount"`
 	CommentsEnabled           bool            `xml:"commentsEnabled" db:"comments_enabled"`
@@ -68,10 +68,12 @@ type User struct {
 	LevelVisibility   sql.NullString `xml:"-" db:"level_visibility"`
 	ProfileVisibility sql.NullString `xml:"-" db:"profile_visibility"`
 }
+
+// PlanetUpdate is the planets in an updateUser body, whose root is <user> or <updateUser>
 type PlanetUpdate struct {
-	XMLName  xml.Name `xml:"user"`
-	Planets  string   `xml:"planets,omitempty"`            // The resource of the planet for the current game
-	CCPlanet string   `xml:"crossControlPlanet,omitempty"` // The planet for cross controller
+	XMLName  xml.Name
+	Planets  string `xml:"planets,omitempty"`            // The resource of the planet for the current game
+	CCPlanet string `xml:"crossControlPlanet,omitempty"` // The planet for cross controller
 }
 type UpdateUser struct {
 	XMLName   xml.Name

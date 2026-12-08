@@ -190,3 +190,12 @@ func StreamHandler() http.HandlerFunc {
 		}
 	}
 }
+
+// PlayerStreamHandler answers stream/user2/{username}, a player's own activity on their profile,
+// with nothing (204), as Refresh does: Refresh found the game rejects a real page there and asks
+// again and again.
+func PlayerStreamHandler() http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+	}
+}
