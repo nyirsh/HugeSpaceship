@@ -40,7 +40,7 @@ type SearchSlot struct {
 	IsAdventurePlanet   bool             `xml:"isAdventurePlanet"`
 	Ps4Only             bool             `xml:"ps4Only"`
 	PlayCount           uint64           `xml:"playCount" db:"total_play_count"`
-	CompletionCount     uint64           `xml:"completionCount"`
+	CompletionCount     uint64           `xml:"completionCount" db:"completion_count"`
 	Lbp1PlayCount       uint64           `xml:"lbp1PlayCount"`
 	Lbp1CompletionCount uint64           `xml:"lbp1CompletionCount"`
 	Lbp1UniquePlayCount uint64           `xml:"lbp1UniquePlayCount"`

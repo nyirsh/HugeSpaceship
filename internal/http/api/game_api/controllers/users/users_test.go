@@ -31,25 +31,25 @@ func TestRequestedUsernames(t *testing.T) {
 	}
 }
 
-func TestUpdatePinsHandler(t *testing.T) {
-	pins := `{"profile_pins":[1,2,3],"progress":[]}`
+// The checks that answer before the database is needed
+func TestUpdatePinsHandlerInvalid(t *testing.T) {
 	w := httptest.NewRecorder()
-	UpdatePinsHandler()(w, httptest.NewRequest("POST", "/update_my_pins", strings.NewReader(pins)))
-	if w.Code != 200 || w.Body.String() != pins || w.Header().Get("Content-Type") != "application/json" {
-		t.Errorf("got %d %q %q", w.Code, w.Header().Get("Content-Type"), w.Body.String())
-	}
-
-	w = httptest.NewRecorder()
 	UpdatePinsHandler()(w, httptest.NewRequest("POST", "/update_my_pins", strings.NewReader("{")))
 	if w.Code != 400 {
 		t.Errorf("invalid JSON: got %d, want 400", w.Code)
 	}
 
-	big := `{"a":"` + strings.Repeat("x", maxPinsSize) + `"}`
+	big := `{"progress":[` + strings.Repeat("1,", maxPinsSize) + `1]}`
 	w = httptest.NewRecorder()
 	UpdatePinsHandler()(w, httptest.NewRequest("POST", "/update_my_pins", strings.NewReader(big)))
 	if w.Code != 413 {
 		t.Errorf("too large: got %d, want 413", w.Code)
+	}
+
+	w = httptest.NewRecorder()
+	ResetPinsHandler()(w, httptest.NewRequest("POST", "/reset_pin_progress", strings.NewReader(`{"a":1}`)))
+	if w.Code != 400 {
+		t.Errorf("reset with an object: got %d, want 400", w.Code)
 	}
 }
 
@@ -71,13 +71,5 @@ func TestPaginatedUserListXML(t *testing.T) {
 	s := string(out)
 	if !strings.HasPrefix(s, `<users total="2" hint_start="2"><user type="user">`) || strings.Count(s, `<user type="user">`) != 2 {
 		t.Errorf("got %s", s)
-	}
-}
-
-func TestGetPinsHandler(t *testing.T) {
-	w := httptest.NewRecorder()
-	GetPinsHandler()(w, httptest.NewRequest("GET", "/get_my_pins", nil))
-	if want := `{"progress":[],"awards":[],"profile_pins":[]}`; w.Code != 200 || w.Body.String() != want || w.Header().Get("Content-Type") != "application/json" {
-		t.Errorf("got %d %q %q", w.Code, w.Header().Get("Content-Type"), w.Body.String())
 	}
 }

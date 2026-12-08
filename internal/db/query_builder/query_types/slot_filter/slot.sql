@@ -25,8 +25,11 @@ SELECT
     COUNT(DISTINCT h.owner) AS heart_count,
     COUNT(DISTINCT tu.owner ) AS thumbs_up_count,
     COUNT(DISTINCT td.owner ) AS thumbs_down_count,
-    COUNT(DISTINCT p.main_player) AS play_count,
-    COUNT(p) AS total_play_count
+    (SELECT COUNT(DISTINCT p.user_id) FROM plays AS p
+     WHERE p.slot_type = 'user' AND p.slot_id = s.id) AS play_count,
+    (SELECT COUNT(1) FROM plays AS p WHERE p.slot_type = 'user' AND p.slot_id = s.id) AS total_play_count,
+    (SELECT COUNT(DISTINCT sc.main_player) FROM scoreboard AS sc
+     WHERE sc.slot_type = 'user' AND sc.slot_id = s.id) AS completion_count
 FROM
     slots AS s
         LEFT JOIN
@@ -35,8 +38,6 @@ FROM
     thumbs AS tu ON s.id = tu.slot_id AND NOT tu.down
         LEFT JOIN
     thumbs AS td ON s.id = td.slot_id AND td.down
-        LEFT JOIN
-    scoreboard AS p ON s.id = p.slot_id
 %s
 GROUP BY
     s.id

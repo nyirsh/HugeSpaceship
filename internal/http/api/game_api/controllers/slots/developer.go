@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"strconv"
 
+	"github.com/HugeSpaceship/HugeSpaceship/internal/db"
+	"github.com/HugeSpaceship/HugeSpaceship/internal/model/auth"
 	"github.com/HugeSpaceship/HugeSpaceship/internal/model/lbp_xml/slot"
 	httpUtils "github.com/HugeSpaceship/HugeSpaceship/internal/utils"
 )
@@ -66,12 +68,25 @@ func slotTypeWithID(slotType string) bool {
 	return slotType == "user" || slotType == "developer"
 }
 
-// PlaySlotHandler answers play/{slotType}/{id}, sent when a player starts a level. Plays have nowhere
-// to be stored since the plays table was dropped, so they're acknowledged and dropped.
+// PlaySlotHandler answers play/{slotType}/{id}, sent when a player starts a level, and counts the
+// play. A user level that doesn't exist isn't counted, but still gets a 200.
 func PlaySlotHandler() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if _, ok := parseSlotID(r); !ok || !slotTypeWithID(r.PathValue("slotType")) {
+		id, ok := parseSlotID(r)
+		slotType := r.PathValue("slotType")
+		if !ok || !slotTypeWithID(slotType) {
 			httpUtils.HttpLog(w, http.StatusBadRequest, "Invalid level")
+			return
+		}
+		conn, err := db.GetRequestConnection(r)
+		if err != nil {
+			panic(err)
+		}
+		session := httpUtils.GetContextValue[auth.Session](r.Context(), "session")
+		domain := httpUtils.GetContextValue[uint](r.Context(), "domain")
+		if err := db.RecordPlay(conn, domain, slotType, id, session.UserID); err != nil {
+			slog.Error("Failed to count a play", slog.Any("error", err))
+			httpUtils.HttpLog(w, http.StatusInternalServerError, "Failed to count the play")
 			return
 		}
 		w.WriteHeader(http.StatusOK)

@@ -5,6 +5,7 @@ import (
 	"github.com/HugeSpaceship/HugeSpaceship/internal/db"
 	"github.com/HugeSpaceship/HugeSpaceship/internal/db/query_builder"
 	"github.com/HugeSpaceship/HugeSpaceship/internal/db/query_builder/query_types/slot_filter"
+	"github.com/HugeSpaceship/HugeSpaceship/internal/model/auth"
 	"github.com/HugeSpaceship/HugeSpaceship/internal/model/lbp_xml"
 	httpUtils "github.com/HugeSpaceship/HugeSpaceship/internal/utils"
 	"log/slog"
@@ -77,12 +78,18 @@ func GetSlotHandler() http.HandlerFunc {
 		}
 		if levelID == 0 {
 			httpUtils.HttpLog(w, http.StatusNotFound, "Invalid level")
+			return
 		}
 
 		slot, err := db.GetSlot(conn, uint64(levelID))
 		if err != nil {
 			httpUtils.HttpLog(w, http.StatusNotFound, "Level not found")
 			return
+		}
+		if session, ok := r.Context().Value("session").(auth.Session); ok {
+			if err := db.SetSlotViewerFields(conn, &slot, session.UserID); err != nil {
+				slog.Error("Failed to get the player's thumb and plays", slog.Any("error", err))
+			}
 		}
 
 		err = httpUtils.XMLMarshal(w, &slot)

@@ -99,6 +99,7 @@ func GetUserByName(conn *pgxpool.Conn, name string, game common.GameType) (*lbp_
 						(SELECT COUNT(1) FROM queued_slots AS q JOIN slots AS qs ON qs.id = q.slot_id
 						 WHERE q.user_id = users.id AND qs.published) AS queued_slot_count,
 						(SELECT COUNT(1) FROM favourite_users AS f WHERE f.target_id = users.id) AS heart_count,
+						array_to_string(users.profile_pins, ',') AS pins,
 						users.entitled_slots - COUNT(s) AS free_slots, 
 						COUNT(s) AS used_slots,
 						COALESCE(CASE $2::text

@@ -50,7 +50,7 @@ type User struct {
 	FavouriteSlotCount        int             `xml:"favouriteSlotCount" db:"favourite_slot_count"` // the game reads these three in camelCase
 	FavouriteUserCount        int             `xml:"favouriteUserCount" db:"favourite_user_count"`
 	QueuedLevelCount          int             `xml:"lolcatftwCount" db:"queued_slot_count"`
-	Pins                      string          `xml:"pins"`
+	Pins                      string          `xml:"pins" db:"pins"` // the profile pins, comma separated
 	StaffChallengeGoldCount   string          `xml:"staffchallengegoldcount"`
 	StaffChallengeSilverCount string          `xml:"staffchallengesilvercount"`
 	StaffChallengeBronzeCount string          `xml:"staffchallengebronzecount"`

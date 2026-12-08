@@ -84,6 +84,8 @@ func (b baseSlotFilter) RunQuery(tx pgx.Tx, domain int, skip, take uint) (slot.P
 		slots.Slots[i].AverageRating = 3
 		slots.Slots[i].SearchScore = 10000
 		slots.Slots[i].Icon = strings.TrimSpace(s.Icon)
+		slots.Slots[i].Lbp2PlayCount = s.PlayCount
+		slots.Slots[i].Lbp2CompletionCount = s.CompletionCount
 		slots.Slots[i].CommentsEnabled = true
 		slots.Slots[i].ReviewsEnabled = true
 	}

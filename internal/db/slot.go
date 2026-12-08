@@ -2,6 +2,7 @@ package db
 
 import (
 	"context"
+	"errors"
 	"github.com/HugeSpaceship/HugeSpaceship/internal/model/common"
 	"github.com/HugeSpaceship/HugeSpaceship/internal/model/lbp_xml/slot"
 	"github.com/google/uuid"
@@ -60,7 +61,10 @@ SELECT
   COUNT(DISTINCT h.owner) AS heart_count,
   COUNT(DISTINCT tu.owner ) AS thumbs_up_count,
   COUNT(DISTINCT td.owner ) AS thumbs_down_count,
-  COUNT(DISTINCT p.main_player) AS play_count
+  (SELECT COUNT(1) FROM plays AS p WHERE p.slot_type = 'user' AND p.slot_id = s.id) AS total_play_count,
+  (SELECT COUNT(DISTINCT p.user_id) FROM plays AS p WHERE p.slot_type = 'user' AND p.slot_id = s.id) AS play_count,
+  (SELECT COUNT(DISTINCT sc.main_player) FROM scoreboard AS sc
+   WHERE sc.slot_type = 'user' AND sc.slot_id = s.id) AS completion_count
 FROM 
   slots AS s
 LEFT JOIN 
@@ -69,8 +73,6 @@ LEFT JOIN
   thumbs AS tu ON s.id = tu.slot_id AND NOT tu.down
 LEFT JOIN
   thumbs AS td ON s.id = td.slot_id AND td.down
-LEFT JOIN
-  scoreboard AS p ON s.id = p.slot_id
 WHERE 
   (s.id = $1) AND s.published
 GROUP BY
@@ -96,6 +98,8 @@ func GetSlot(conn *pgxpool.Conn, id uint64) (slot.Slot, error) {
 	dbSlot.LastUpdatedXML = strconv.FormatInt(dbSlot.LastUpdated.UnixMilli(), 10)
 	dbSlot.Type = "user"
 	dbSlot.Game = 1
+	dbSlot.Lbp2PlayCount = dbSlot.PlayCount
+	dbSlot.Lbp2CompletionCount = dbSlot.CompletionCount
 	dbSlot.Location = common.Location{
 		X: dbSlot.LocationX,
 		Y: dbSlot.LocationY,
@@ -193,6 +197,29 @@ func SetThumb(conn *pgxpool.Conn, slotID uint64, owner uuid.UUID, rating int) er
 	})
 }
 
+// viewerSlotFieldsSQL is, for player $1, their thumb (-1, 0 or 1) and play count on each of the
+// levels $2
+const viewerSlotFieldsSQL = `SELECT s.id::bigint,
+	COALESCE((SELECT CASE WHEN t.down THEN -1 ELSE 1 END FROM thumbs AS t
+	          WHERE t.slot_id = s.id AND t.owner = $1 LIMIT 1), 0),
+	(SELECT COUNT(1) FROM plays AS p WHERE p.slot_type = 'user' AND p.slot_id = s.id AND p.user_id = $1)
+FROM slots AS s WHERE s.id = ANY($2)`
+
+// SetSlotViewerFields fills in, for the player viewing a level, their thumb on it (yourDPadRating)
+// and how many times they've played it (yourlbp2PlayCount)
+func SetSlotViewerFields(conn *pgxpool.Conn, level *slot.Slot, viewer uuid.UUID) error {
+	if viewer == uuid.Nil {
+		return nil
+	}
+	var id int64
+	err := conn.QueryRow(context.Background(), viewerSlotFieldsSQL, viewer, []int64{int64(level.ID)}).
+		Scan(&id, &level.YourDPadRating, &level.YourLBP2PlayCount)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	return err
+}
+
 // SetViewerSlotFields fills in, for the player viewing a list of levels, their thumb on each
 // (yourDPadRating) and how many times they've played it (yourlbp2PlayCount)
 func SetViewerSlotFields(tx pgx.Tx, slots []slot.SearchSlot, viewer uuid.UUID) error {
@@ -209,12 +236,7 @@ func SetViewerSlotFields(tx pgx.Tx, slots []slot.SearchSlot, viewer uuid.UUID) e
 		index[id] = i
 		ids = append(ids, id)
 	}
-	rows, err := tx.Query(context.Background(),
-		`SELECT s.id::bigint,
-		        COALESCE((SELECT CASE WHEN t.down THEN -1 ELSE 1 END FROM thumbs AS t
-		                  WHERE t.slot_id = s.id AND t.owner = $1 LIMIT 1), 0),
-		        (SELECT COUNT(1) FROM scoreboard AS p WHERE p.slot_id = s.id AND p.main_player = $1)
-		 FROM slots AS s WHERE s.id = ANY($2)`, viewer, ids)
+	rows, err := tx.Query(context.Background(), viewerSlotFieldsSQL, viewer, ids)
 	if err != nil {
 		return err
 	}
@@ -230,4 +252,13 @@ func SetViewerSlotFields(tx pgx.Tx, slots []slot.SearchSlot, viewer uuid.UUID) e
 		slots[index[id]].YourLbp2PlayCount = plays
 	}
 	return rows.Err()
+}
+
+// RecordPlay counts a player starting a level. A user level that doesn't exist isn't counted.
+func RecordPlay(conn *pgxpool.Conn, domain uint, slotType string, slotID uint64, player uuid.UUID) error {
+	_, err := conn.Exec(context.Background(),
+		`INSERT INTO plays (domain, slot_type, slot_id, user_id)
+		 SELECT $1, $2::slottype, $3, $4
+		 WHERE $2 <> 'user' OR EXISTS (SELECT 1 FROM slots WHERE id = $3)`, domain, slotType, slotID, player)
+	return err
 }

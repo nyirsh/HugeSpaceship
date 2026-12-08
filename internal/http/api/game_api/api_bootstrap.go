@@ -49,8 +49,7 @@ func APIBootstrap(r chi.Router, cfg *config.Config, res *resMan.ResourceManager,
 	digestRequiredAPI.Get("/totalPlayerCount", controllers.TotalPlayerCountHandler()) // plain text
 	digestRequiredAPI.Post("/update_my_pins", users.UpdatePinsHandler())              // JSON
 	digestRequiredAPI.Get("/get_my_pins", users.GetPinsHandler())                     // JSON
-	// Pins aren't kept, so there's nothing to reset; neither Refresh nor Lighthouse has this route
-	digestRequiredAPI.HandleFunc("/reset_pin_progress", controllers.StubEndpoint())
+	digestRequiredAPI.Post("/reset_pin_progress", users.ResetPinsHandler())
 
 	// GameAPI with automatic content type
 	xmlAPI := digestRequiredAPI.With(render.SetContentType(render.ContentTypeXML))
@@ -90,15 +89,15 @@ func APIBootstrap(r chi.Router, cfg *config.Config, res *resMan.ResourceManager,
 	xmlAPI.Get("/s/developer/{id}", slots.GetDeveloperSlotHandler())
 	xmlAPI.Post("/play/{slotType}/{id}", slots.PlaySlotHandler())
 
-	xmlAPI.Post("/scoreboard/{levelType}/{levelID}", slots.UploadScoreHandler())
+	xmlAPI.Post("/scoreboard/{slotType}/{id}", slots.UploadScoreHandler())
 	xmlAPI.Get("/topscores/{slotType}/{id}/{type}", slots.TopScoresHandler())
-	xmlAPI.Get("/friendscores/{slotType}/{id}/{type}", slots.TopScoresHandler())
+	xmlAPI.Get("/friendscores/{slotType}/{id}/{type}", slots.FriendScoresHandler())
 	// The Vita posts nearscores with the players to rank around in the body
-	xmlAPI.Get("/nearscores/{slotType}/{id}/{type}", slots.TopScoresHandler())
-	xmlAPI.Post("/nearscores/{slotType}/{id}/{type}", slots.TopScoresHandler())
+	xmlAPI.Get("/nearscores/{slotType}/{id}/{type}", slots.NearScoresHandler())
+	xmlAPI.Post("/nearscores/{slotType}/{id}/{type}", slots.NearScoresHandler())
 	// The Vita puts the challenge's ID before the type
-	xmlAPI.Get("/topchallengescores/{slotType}/{id}/{type}", slots.TopScoresHandler())
-	xmlAPI.Get("/topchallengescores/{slotType}/{id}/{challengeId}/{type}", slots.TopScoresHandler())
+	xmlAPI.Get("/topchallengescores/{slotType}/{id}/{type}", slots.ChallengeScoresHandler())
+	xmlAPI.Get("/topchallengescores/{slotType}/{id}/{challengeId}/{type}", slots.ChallengeScoresHandler())
 	xmlAPI.Post("/dpadrate/user/{id}", slots.DPadRateHandler())
 
 	// Hearts and the play-later queue (lolcatftw)

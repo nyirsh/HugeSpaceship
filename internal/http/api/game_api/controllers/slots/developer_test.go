@@ -1,9 +1,13 @@
 package slots
 
 import (
+	"encoding/xml"
+	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"github.com/HugeSpaceship/HugeSpaceship/internal/db"
 )
 
 func TestGetDeveloperSlotHandler(t *testing.T) {
@@ -44,8 +48,6 @@ func TestPlaySlotHandler(t *testing.T) {
 		slotType, id string
 		want         int
 	}{
-		{"user", "1", 200},
-		{"developer", "5", 200},
 		{"pod", "1", 400},
 		{"user", "0", 400},
 		{"user", "x", 400},
@@ -62,38 +64,31 @@ func TestPlaySlotHandler(t *testing.T) {
 	}
 }
 
-func TestTopScoresHandler(t *testing.T) {
-	tests := []struct {
-		slotType, id, players string
-		want                  int
-	}{
-		{"user", "1", "1", 200},
-		{"developer", "12", "4", 200},
-		{"user", "1", "7", 200},
-		{"user", "1", "0", 200},
-		{"user", "1", "x", 400},
-		{"moon", "1", "1", 400},
-		{"user", "0", "1", 400},
+// The checks that answer before the database is needed
+func TestScoresHandlersInvalid(t *testing.T) {
+	tests := []struct{ slotType, id, scoreType string }{
+		{"user", "1", "x"},
+		{"moon", "1", "1"},
+		{"user", "0", "1"},
 	}
 	for _, test := range tests {
-		r := httptest.NewRequest("GET", "/topscores/x/y/z", nil)
-		r.SetPathValue("slotType", test.slotType)
-		r.SetPathValue("id", test.id)
-		r.SetPathValue("type", test.players)
-		w := httptest.NewRecorder()
-		TopScoresHandler()(w, r)
-		if w.Code != test.want {
-			t.Errorf("topscores/%s/%s/%s: got %d, want %d", test.slotType, test.id, test.players, w.Code, test.want)
-		}
-		if test.want == 200 {
-			if want := `<scores yourScore="0" yourRank="0" totalNumScores="0"></scores>`; w.Body.String() != want {
-				t.Errorf("got %s, want %s", w.Body.String(), want)
+		for name, handler := range map[string]func() http.HandlerFunc{
+			"top": TopScoresHandler, "friend": FriendScoresHandler, "near": NearScoresHandler, "challenge": ChallengeScoresHandler,
+		} {
+			r := httptest.NewRequest("GET", "/topscores/x/y/z", nil)
+			r.SetPathValue("slotType", test.slotType)
+			r.SetPathValue("id", test.id)
+			r.SetPathValue("type", test.scoreType)
+			w := httptest.NewRecorder()
+			handler()(w, r)
+			if w.Code != 400 {
+				t.Errorf("%s %s/%s/%s: got %d, want 400", name, test.slotType, test.id, test.scoreType, w.Code)
 			}
 		}
 	}
 }
 
-func TestTopChallengeScoresHandler(t *testing.T) {
+func TestChallengeScoresHandler(t *testing.T) {
 	for challenge, want := range map[string]int{"3": 200, "x": 400} {
 		r := httptest.NewRequest("GET", "/topchallengescores/user/1/"+challenge+"/1", nil)
 		r.SetPathValue("slotType", "user")
@@ -101,23 +96,54 @@ func TestTopChallengeScoresHandler(t *testing.T) {
 		r.SetPathValue("challengeId", challenge)
 		r.SetPathValue("type", "1")
 		w := httptest.NewRecorder()
-		TopScoresHandler()(w, r)
+		ChallengeScoresHandler()(w, r)
 		if w.Code != want {
 			t.Errorf("challenge %s: got %d, want %d", challenge, w.Code, want)
+		}
+		if want == 200 && w.Body.String() != `<scores yourScore="0" yourRank="0" totalNumScores="0"></scores>` {
+			t.Errorf("got %s", w.Body.String())
 		}
 	}
 }
 
-func TestNearScoresPost(t *testing.T) {
-	// The Vita's body, as its eboot builds it
-	r := httptest.NewRequest("POST", "/nearscores/user/1/1?pageStart=1&pageSize=10",
-		strings.NewReader("<playerIds>d11-sdalton-03, d11-sdalton-04, d11-sdalton-05</playerIds>"))
-	r.SetPathValue("slotType", "user")
-	r.SetPathValue("id", "1")
-	r.SetPathValue("type", "1")
-	w := httptest.NewRecorder()
-	TopScoresHandler()(w, r)
-	if w.Code != 200 || !strings.HasPrefix(w.Body.String(), "<scores ") {
-		t.Errorf("got %d %s", w.Code, w.Body.String())
+func TestUploadedScoreValidate(t *testing.T) {
+	tests := []struct {
+		body     string
+		wantType int
+		ok       bool
+	}{
+		{"<playRecord><host>true</host><type>1</type><playerIds>me</playerIds><score>500</score></playRecord>", 1, true},
+		{"<playRecord><type>2</type><playerIds>me,friend</playerIds><score>500</score></playRecord>", 2, true},
+		{"<playRecord><type>2</type><playerIds>me</playerIds><playerIds>friend</playerIds><score>5</score></playRecord>", 2, true},
+		{"<playRecord><type>7</type><playerIds>me:rival</playerIds><score>5</score></playRecord>", 2, true},
+		{"<playRecord><type>1</type><playerIds>me,friend</playerIds><score>5</score></playRecord>", 0, false},
+		{"<playRecord><type>1</type><playerIds>someone</playerIds><score>5</score></playRecord>", 0, false},
+		{"<playRecord><type>5</type><playerIds>me</playerIds><score>5</score></playRecord>", 0, false},
+		{"<playRecord><type>1</type><playerIds>me</playerIds><score>-1</score></playRecord>", 0, false},
+		{"<playRecord><type>1</type><playerIds>me</playerIds><score>16000001</score></playRecord>", 0, false},
+		{"<playRecord><type>4</type><playerIds>me,a,b,c,d</playerIds><score>5</score></playRecord>", 0, false},
+	}
+	for _, test := range tests {
+		var score UploadedScore
+		if err := xml.Unmarshal([]byte(test.body), &score); err != nil {
+			t.Fatal(err)
+		}
+		got, ok := score.validate("me")
+		if ok != test.ok || (ok && got != test.wantType) {
+			t.Errorf("%s: got %d %v, want %d %v", test.body, got, ok, test.wantType, test.ok)
+		}
+	}
+}
+
+func TestScoreListXML(t *testing.T) {
+	list := newScoreList("scoreboardSegment", db.ScoreboardPage{Total: 2, YourScore: 10, YourRank: 2, Scores: []db.RankedScore{
+		{MainPlayer: "a", Players: []string{"a", "b"}, Score: 20, Rank: 1, Type: 2},
+	}})
+	out, err := xml.Marshal(&list)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := `<scoreboardSegment yourScore="10" yourRank="2" totalNumScores="2"><playRecord><type>2</type><playerIds>a,b</playerIds><mainPlayer>a</mainPlayer><score>20</score><rank>1</rank></playRecord></scoreboardSegment>`; string(out) != want {
+		t.Errorf("got %s", out)
 	}
 }
