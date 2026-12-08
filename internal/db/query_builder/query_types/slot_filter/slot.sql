@@ -15,6 +15,7 @@ SELECT
     s.min_players,
     s.max_players,
     s.game,
+    array_to_string(s.author_labels, ',') AS author_labels,
     COALESCE((EXTRACT(EPOCH FROM s.first_published) * 1000)::bigint, 0) AS first_published_ms,
     COALESCE((EXTRACT(EPOCH FROM s.last_updated) * 1000)::bigint, 0) AS last_updated_ms,
     (SELECT COUNT(1) FROM photos AS ph
@@ -29,7 +30,9 @@ SELECT
      WHERE p.slot_type = 'user' AND p.slot_id = s.id) AS play_count,
     (SELECT COUNT(1) FROM plays AS p WHERE p.slot_type = 'user' AND p.slot_id = s.id) AS total_play_count,
     (SELECT COUNT(DISTINCT sc.main_player) FROM scoreboard AS sc
-     WHERE sc.slot_type = 'user' AND sc.slot_id = s.id) AS completion_count
+     WHERE sc.slot_type = 'user' AND sc.slot_id = s.id) AS completion_count,
+    (SELECT COUNT(1) FROM level_comments AS lc
+     WHERE lc.domain = s.domain AND lc.slot_type = 'user' AND lc.slot_id = s.id) AS comment_count
 FROM
     slots AS s
         LEFT JOIN

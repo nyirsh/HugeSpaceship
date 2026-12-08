@@ -14,8 +14,8 @@ import (
 )
 
 // DeveloperSlot is one of the game's own levels (story levels and the like), which the game knows
-// by its ID alone. The server keeps nothing about them yet but who is playing them, so their other
-// counts are all 0.
+// by its ID alone. The server keeps who is playing them and their comments, and their other counts
+// are all 0.
 type DeveloperSlot struct {
 	XMLName         xml.Name `xml:"slot"`
 	Type            string   `xml:"type,attr"`
@@ -29,7 +29,8 @@ type DeveloperSlot struct {
 }
 
 func newDeveloperSlot(id uint64) DeveloperSlot {
-	return DeveloperSlot{Type: "developer", ID: id, CommentsEnabled: true, ReviewsEnabled: true}
+	return DeveloperSlot{Type: "developer", ID: id,
+		CommentsEnabled: slot.LevelFeatures.Comments, ReviewsEnabled: slot.LevelFeatures.Reviews}
 }
 
 // parseSlotID reads a level's ID from the path: a number above 0
@@ -49,6 +50,12 @@ func GetDeveloperSlotHandler() http.HandlerFunc {
 		s := newDeveloperSlot(id)
 		domain, _ := r.Context().Value("domain").(uint) // the game API's middleware always sets it
 		s.PlayerCount = uint64(matching.Rooms.PlayersInLevel(domain, matching.SlotStory, int(id)))
+		if conn, err := db.GetRequestConnection(r); err == nil {
+			s.CommentCount, err = db.CountLevelComments(conn, db.LevelRef{Domain: domain, Type: "developer", ID: id})
+			if err != nil {
+				slog.Error("Failed to count comments", slog.Any("error", err))
+			}
+		}
 		if err := httpUtils.XMLMarshal(w, &s); err != nil {
 			slog.Error("Failed to send response", slog.Any("error", err))
 		}

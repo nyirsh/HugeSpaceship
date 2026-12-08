@@ -224,3 +224,45 @@ func BusiestLevelsHandler() http.HandlerFunc {
 		query_builder.RenderQuery(conn, w, r, slot_filter.NewBusiestFilter(ids))
 	}
 }
+
+// TaggedLevelsHandler answers slots/tag?tag=: the levels whose creator gave them that label, newest
+// first. The Vita can't give levels player tags, so labels are what it has to search by.
+func TaggedLevelsHandler() http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		conn, err := db.GetRequestConnection(r)
+		if err != nil {
+			panic(err)
+		}
+		tag := r.URL.Query().Get("tag")
+		slog.Debug("Levels by tag", slog.String("tag", tag))
+		query_builder.RenderQuery(conn, w, r, slot_filter.NewLabelFilter(tag))
+	}
+}
+
+// LikeLevelsHandler answers slots/like/{slotType}/{id}: levels that share labels with a published
+// level, the most shared first. Refresh found the game writes this route's query with & instead of
+// ?, as slots/like/user/276&pageStart=1&pageSize=30, so the page can come in the ID.
+func LikeLevelsHandler() http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		idText, query, _ := strings.Cut(r.PathValue("id"), "&")
+		if query != "" {
+			if r.URL.RawQuery != "" {
+				query += "&" + r.URL.RawQuery
+			}
+			r.URL.RawQuery = query
+		}
+		id, err := strconv.ParseUint(idText, 10, 64)
+		if err != nil || id == 0 {
+			httpUtils.HttpLog(w, http.StatusBadRequest, "Invalid level id")
+			return
+		}
+		conn, err := db.GetRequestConnection(r)
+		if err != nil {
+			panic(err)
+		}
+		if r.PathValue("slotType") != "user" {
+			id = 0 // the game's own levels have no labels: nothing is like them
+		}
+		query_builder.RenderQuery(conn, w, r, slot_filter.NewLikeFilter(id))
+	}
+}

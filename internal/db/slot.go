@@ -22,6 +22,13 @@ const insertSQL = `INSERT INTO slots (
                    min_players, max_players, move_required, domain, uploader, first_published, last_updated, game, published)
 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,true) RETURNING id;`
 
+// setAuthorLabels stores the labels a level's creator picked, from its authorLabels
+func setAuthorLabels(tx pgx.Tx, id uint64, authorLabels string) error {
+	_, err := tx.Exec(context.Background(), "UPDATE slots SET author_labels = $2 WHERE id = $1",
+		id, slot.ParseLabels(authorLabels))
+	return err
+}
+
 func InsertSlot(conn *pgxpool.Conn, slot *slot.Upload, uploader uuid.UUID, game uint, domain uint) (uint64, error) {
 	tx, err := conn.Begin(context.Background())
 	if err != nil {
@@ -35,6 +42,10 @@ func InsertSlot(conn *pgxpool.Conn, slot *slot.Upload, uploader uuid.UUID, game 
 		slot.Background, slot.LevelType, slot.MinPlayers, slot.MaxPlayers, slot.MoveRequired, domain, uploader, time.Now(), time.Now(), game,
 	).Scan(&id)
 	if err != nil {
+		return 0, err
+	}
+
+	if err := setAuthorLabels(tx, id, slot.AuthorLabels); err != nil {
 		return 0, err
 	}
 
@@ -56,7 +67,7 @@ const getSlotXML = `
 SELECT 
   s.id, s.uploader, s.location_x, s.location_y, s.name, s.description, s.root_level, --FIXME: Add game to db schema
   s.icon, s.initially_locked, s.sub_level, s.lbp1only, s.background, s.shareable, s.min_players, s.max_players,
-  s.first_published, s.last_updated, s.game,
+  s.first_published, s.last_updated, s.game, array_to_string(s.author_labels, ',') AS author_labels,
  
   COUNT(DISTINCT h.owner) AS heart_count,
   COUNT(DISTINCT tu.owner ) AS thumbs_up_count,
@@ -64,7 +75,9 @@ SELECT
   (SELECT COUNT(1) FROM plays AS p WHERE p.slot_type = 'user' AND p.slot_id = s.id) AS total_play_count,
   (SELECT COUNT(DISTINCT p.user_id) FROM plays AS p WHERE p.slot_type = 'user' AND p.slot_id = s.id) AS play_count,
   (SELECT COUNT(DISTINCT sc.main_player) FROM scoreboard AS sc
-   WHERE sc.slot_type = 'user' AND sc.slot_id = s.id) AS completion_count
+   WHERE sc.slot_type = 'user' AND sc.slot_id = s.id) AS completion_count,
+  (SELECT COUNT(1) FROM level_comments AS lc
+   WHERE lc.domain = s.domain AND lc.slot_type = 'user' AND lc.slot_id = s.id) AS comment_count
 FROM 
   slots AS s
 LEFT JOIN 
@@ -106,6 +119,10 @@ func GetSlot(conn *pgxpool.Conn, id uint64) (slot.Slot, error) {
 	}
 	dbSlot.PublishedIn = common.GameType(strings.ToLower(string(common.LBP2)))
 	dbSlot.Icon = strings.TrimSpace(dbSlot.Icon)
+	// Left false, the game says the level's creator disabled them
+	dbSlot.CommentsEnabled = slot.LevelFeatures.Comments
+	dbSlot.ReviewsEnabled = slot.LevelFeatures.Reviews
+	dbSlot.Labels = dbSlot.AuthorLabels
 
 	return dbSlot, nil
 }
@@ -155,6 +172,10 @@ func UpdateSlot(conn *pgxpool.Conn, slot *slot.Upload) error {
 		slot.Background, slot.LevelType, slot.MinPlayers, slot.MaxPlayers, slot.MoveRequired, time.Now(),
 	)
 	if err != nil {
+		return err
+	}
+
+	if err := setAuthorLabels(tx, slot.ID, slot.AuthorLabels); err != nil {
 		return err
 	}
 

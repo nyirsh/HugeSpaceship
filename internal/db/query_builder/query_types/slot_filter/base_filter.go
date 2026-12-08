@@ -86,8 +86,9 @@ func (b baseSlotFilter) RunQuery(tx pgx.Tx, domain int, skip, take uint) (slot.P
 		slots.Slots[i].Icon = strings.TrimSpace(s.Icon)
 		slots.Slots[i].Lbp2PlayCount = s.PlayCount
 		slots.Slots[i].Lbp2CompletionCount = s.CompletionCount
-		slots.Slots[i].CommentsEnabled = true
-		slots.Slots[i].ReviewsEnabled = true
+		slots.Slots[i].CommentsEnabled = slot.LevelFeatures.Comments
+		slots.Slots[i].ReviewsEnabled = slot.LevelFeatures.Reviews
+		slots.Slots[i].Labels = s.AuthorLabels
 	}
 
 	// The total is of the levels the filter matches, not of all levels, or the game offers pages

@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/HugeSpaceship/HugeSpaceship/internal/db"
+	"github.com/HugeSpaceship/HugeSpaceship/internal/model/lbp_xml/slot"
 )
 
 func TestGetDeveloperSlotHandler(t *testing.T) {
@@ -145,5 +146,15 @@ func TestScoreListXML(t *testing.T) {
 	}
 	if want := `<scoreboardSegment yourScore="10" yourRank="2" totalNumScores="2"><playRecord><type>2</type><playerIds>a,b</playerIds><mainPlayer>a</mainPlayer><score>20</score><rank>1</rank></playRecord></scoreboardSegment>`; string(out) != want {
 		t.Errorf("got %s", out)
+	}
+}
+
+// Developer levels show whether comments and reviews are on as the config says
+func TestDeveloperSlotFeatures(t *testing.T) {
+	slot.LevelFeatures.Reviews = false
+	defer func() { slot.LevelFeatures.Reviews = true }()
+	s := newDeveloperSlot(1)
+	if !s.CommentsEnabled || s.ReviewsEnabled {
+		t.Errorf("got comments %v, reviews %v", s.CommentsEnabled, s.ReviewsEnabled)
 	}
 }

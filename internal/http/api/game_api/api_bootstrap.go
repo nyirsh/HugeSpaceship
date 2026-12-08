@@ -4,6 +4,7 @@ import (
 	"github.com/HugeSpaceship/HugeSpaceship/internal/config"
 	"github.com/HugeSpaceship/HugeSpaceship/internal/http/api/game_api/controllers"
 	"github.com/HugeSpaceship/HugeSpaceship/internal/http/api/game_api/controllers/auth"
+	"github.com/HugeSpaceship/HugeSpaceship/internal/http/api/game_api/controllers/comments"
 	"github.com/HugeSpaceship/HugeSpaceship/internal/http/api/game_api/controllers/match"
 	"github.com/HugeSpaceship/HugeSpaceship/internal/http/api/game_api/controllers/moderation"
 	"github.com/HugeSpaceship/HugeSpaceship/internal/http/api/game_api/controllers/photos"
@@ -13,6 +14,7 @@ import (
 	"github.com/HugeSpaceship/HugeSpaceship/internal/http/api/game_api/controllers/users"
 	"github.com/HugeSpaceship/HugeSpaceship/internal/http/api/game_api/middlewares"
 	"github.com/HugeSpaceship/HugeSpaceship/internal/http/middleware"
+	"github.com/HugeSpaceship/HugeSpaceship/internal/model/lbp_xml/slot"
 	resMan "github.com/HugeSpaceship/HugeSpaceship/internal/resources"
 	"github.com/HugeSpaceship/HugeSpaceship/internal/textfilter"
 	"github.com/HugeSpaceship/HugeSpaceship/internal/utils"
@@ -29,6 +31,9 @@ func ResourceBootstrap(group chi.Router, res *resMan.ResourceManager, pool *pgxp
 
 func APIBootstrap(r chi.Router, cfg *config.Config, res *resMan.ResourceManager, pool *pgxpool.Pool, filter *textfilter.Live, announcement *utils.Live[string]) {
 	r.Use(middlewares.PSPVersionMiddleware(cfg), middlewares.ServerHeaderMiddleware)
+
+	slot.LevelFeatures.Comments = cfg.GameAPI.LevelCommentsEnabled
+	slot.LevelFeatures.Reviews = cfg.GameAPI.LevelReviewsEnabled
 
 	r.Use(chiMiddleware.RequestID)
 	r.Use(chiMiddleware.Recoverer)
@@ -117,11 +122,15 @@ func APIBootstrap(r chi.Router, cfg *config.Config, res *resMan.ResourceManager,
 	xmlAPI.Post("/unpublish/{id}", slots.UnPublishHandler())
 	xmlAPI.Post("/updateUser", users.UpdateUserHandler())
 
-	// Profile comments
-	xmlAPI.Get("/userComments/{username}", users.UserCommentsHandler())
-	xmlAPI.Post("/postUserComment/{username}", users.PostUserCommentHandler())
-	xmlAPI.Post("/deleteUserComment/{username}", users.DeleteUserCommentHandler())
-	xmlAPI.Post("/rateUserComment/{username}", users.RateUserCommentHandler())
+	// Comments on profiles and levels
+	xmlAPI.Get("/userComments/{username}", comments.UserCommentsHandler())
+	xmlAPI.Post("/postUserComment/{username}", comments.PostUserCommentHandler())
+	xmlAPI.Post("/deleteUserComment/{username}", comments.DeleteUserCommentHandler())
+	xmlAPI.Post("/rateUserComment/{username}", comments.RateUserCommentHandler())
+	xmlAPI.Get("/comments/{slotType}/{id}", comments.LevelCommentsHandler())
+	xmlAPI.Post("/postComment/{slotType}/{id}", comments.PostLevelCommentHandler())
+	xmlAPI.Post("/deleteComment/{slotType}/{id}", comments.DeleteLevelCommentHandler())
+	xmlAPI.Post("/rateComment/{slotType}/{id}", comments.RateLevelCommentHandler())
 
 	xmlAPI.Post("/showModerated", moderation.ShowModeratedHandler())
 	xmlAPI.Post("/filter", moderation.FilterHandler(filter))
@@ -144,10 +153,11 @@ func APIBootstrap(r chi.Router, cfg *config.Config, res *resMan.ResourceManager,
 
 	xmlAPI.Get("/slots/lolcatftw/{username}", slots.QueuedSlotsHandler())
 	xmlAPI.Get("/slots/busiest", slots.BusiestLevelsHandler()) // levels players are in right now
+	xmlAPI.Get("/slots/tag", slots.TaggedLevelsHandler())
+	xmlAPI.Get("/slots/like/{slotType}/{id}", slots.LikeLevelsHandler())
 
 	// Lists the server doesn't keep yet: always empty
-	xmlAPI.Get("/reviewsBy/{username}", controllers.EmptyListHandler("reviews"))     // reviews aren't stored yet
-	xmlAPI.Get("/slots/like/{slotType}/{id}", controllers.EmptyListHandler("slots")) // levels like one level: needs tags
-	xmlAPI.Get("/slots/tag", controllers.EmptyListHandler("slots"))                  // tags aren't stored yet
+	xmlAPI.Get("/reviewsBy/{username}", controllers.EmptyListHandler("reviews")) // reviews aren't stored yet
+	xmlAPI.Get("/reviewsFor/{slotType}/{id}", controllers.EmptyListHandler("reviews"))
 
 }

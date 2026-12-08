@@ -23,6 +23,7 @@ type Upload struct {
 	Links           string          `xml:"links,omitempty"`
 	InternalLinks   string          `xml:"internalLinks,omitempty"`
 	LevelType       string          `xml:"levelType,omitempty"`
+	AuthorLabels    string          `xml:"authorLabels,omitempty"`
 	MinPlayers      int             `xml:"minPlayers,omitempty"`
 	MaxPlayers      int             `xml:"maxPlayers,omitempty"`
 	MoveRequired    bool            `xml:"moveRequired,omitempty"`

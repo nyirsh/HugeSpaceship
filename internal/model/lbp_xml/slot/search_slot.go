@@ -53,13 +53,15 @@ type SearchSlot struct {
 
 	FirstPublished    int64  `xml:"firstPublished" db:"first_published_ms"` // milliseconds since 1970
 	LastUpdated       int64  `xml:"lastUpdated" db:"last_updated_ms"`
-	CommentCount      uint64 `xml:"commentCount"`
+	CommentCount      uint64 `xml:"commentCount" db:"comment_count"`
 	ReviewCount       uint64 `xml:"reviewCount"`
 	PhotoCount        uint64 `xml:"photoCount" db:"photo_count"`
 	AuthorPhotoCount  uint64 `xml:"authorPhotoCount" db:"author_photo_count"`
 	CommentsEnabled   bool   `xml:"commentsEnabled"`
 	ReviewsEnabled    bool   `xml:"reviewsEnabled"`
-	YourRating        int    `xml:"yourRating"`        // the LBP1 star rating, which the server doesn't keep
-	YourDPadRating    int    `xml:"yourDPadRating"`    // -1, 0 or 1: the player's thumb
-	YourLbp2PlayCount uint64 `xml:"yourlbp2PlayCount"` // the game spells it this way
+	AuthorLabels      string `xml:"authorLabels" db:"author_labels"` // the labels its creator picked
+	Labels            string `xml:"labels"`                          // every label it shows: the same, for now
+	YourRating        int    `xml:"yourRating"`                      // the LBP1 star rating, which the server doesn't keep
+	YourDPadRating    int    `xml:"yourDPadRating"`                  // -1, 0 or 1: the player's thumb
+	YourLbp2PlayCount uint64 `xml:"yourlbp2PlayCount"`               // the game spells it this way
 }

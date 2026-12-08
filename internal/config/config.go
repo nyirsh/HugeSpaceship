@@ -72,6 +72,10 @@ type GameAPIConfig struct {
 	// A text file holding the message the game shows players after they log in. It is read again
 	// when the server gets SIGHUP. Empty, or an empty file, shows nothing
 	AnnouncementFile string `env:"ANNOUNCEMENT_FILE" usage:"A text file with the message shown to players after they log in; reloaded on SIGHUP (default: none)"`
+	// Whether players can comment on and review levels. Games don't let a level's creator choose
+	// when publishing, so the server decides for every level
+	LevelCommentsEnabled bool `default:"true" env:"LEVEL_COMMENTS_ENABLED" usage:"Whether players can comment on levels"`
+	LevelReviewsEnabled  bool `default:"true" env:"LEVEL_REVIEWS_ENABLED" usage:"Whether players can review levels"`
 }
 
 var CfgPriority = []string{

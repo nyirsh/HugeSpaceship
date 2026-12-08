@@ -45,3 +45,17 @@ func TestSlotListPageXML(t *testing.T) {
 		t.Errorf("got %s", s)
 	}
 }
+
+// The checks that answer before the database is needed
+func TestLikeLevelsHandlerInvalid(t *testing.T) {
+	for _, id := range []string{"x", "0", "&pageStart=1"} {
+		r := httptest.NewRequest("GET", "/slots/like/user/x", nil)
+		r.SetPathValue("slotType", "user")
+		r.SetPathValue("id", id)
+		w := httptest.NewRecorder()
+		LikeLevelsHandler()(w, r)
+		if w.Code != 400 {
+			t.Errorf("id %q: got %d, want 400", id, w.Code)
+		}
+	}
+}
