@@ -55,7 +55,12 @@ func main() {
 		slog.Error("Failed to load filtered words", "err", err)
 		os.Exit(1)
 	}
-	reloadTextFilterOnSIGHUP(cfg, filter)
+	announcement, err := loadAnnouncement(cfg)
+	if err != nil {
+		slog.Error("Failed to load announcement", "err", err)
+		os.Exit(1)
+	}
+	reloadOnSIGHUP(cfg, filter, announcement)
 
 	// Init the router
 	r := chi.NewRouter()
@@ -64,7 +69,7 @@ func main() {
 	// everything starts at /api
 	r.Route(utils.GameAPIPath, func(r chi.Router) {
 		// LittleBigPlanet compatible GameAPI
-		game_api.APIBootstrap(r, cfg, res, pool, filter)
+		game_api.APIBootstrap(r, cfg, res, pool, filter, announcement)
 
 		// Resource server
 		game_api.ResourceBootstrap(r, res, pool)

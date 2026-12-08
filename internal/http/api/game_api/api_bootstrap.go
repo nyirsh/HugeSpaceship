@@ -15,6 +15,7 @@ import (
 	"github.com/HugeSpaceship/HugeSpaceship/internal/http/middleware"
 	resMan "github.com/HugeSpaceship/HugeSpaceship/internal/resources"
 	"github.com/HugeSpaceship/HugeSpaceship/internal/textfilter"
+	"github.com/HugeSpaceship/HugeSpaceship/internal/utils"
 	"github.com/go-chi/chi/v5"
 	chiMiddleware "github.com/go-chi/chi/v5/middleware"
 	"github.com/go-chi/render"
@@ -26,7 +27,7 @@ func ResourceBootstrap(group chi.Router, res *resMan.ResourceManager, pool *pgxp
 	group.With(middleware.DBCtxMiddleware(pool), middlewares.TicketAuthMiddleware).Get("/r/{hash}", resources.GetResourceHandler(res))
 }
 
-func APIBootstrap(r chi.Router, cfg *config.Config, res *resMan.ResourceManager, pool *pgxpool.Pool, filter *textfilter.Live) {
+func APIBootstrap(r chi.Router, cfg *config.Config, res *resMan.ResourceManager, pool *pgxpool.Pool, filter *textfilter.Live, announcement *utils.Live[string]) {
 	r.Use(middlewares.PSPVersionMiddleware(cfg), middlewares.ServerHeaderMiddleware)
 
 	r.Use(chiMiddleware.RequestID)
@@ -38,7 +39,7 @@ func APIBootstrap(r chi.Router, cfg *config.Config, res *resMan.ResourceManager,
 
 	// LittleBigPlanet compatible GameAPI, required NpTicket auth
 	authGameAPI := r.With(middleware.DBCtxMiddleware(pool), middlewares.TicketAuthMiddleware)
-	authGameAPI.With(middleware.DBCtxMiddleware(pool)).Get("/announce", controllers.AnnounceHandler())
+	authGameAPI.With(middleware.DBCtxMiddleware(pool)).Get("/announce", controllers.AnnounceHandler(announcement))
 	authGameAPI.Get("/network_settings.nws", settings.NetSettingsHandler(cfg))
 
 	// LittleBigPlanet compatible GameAPI with digest calculation

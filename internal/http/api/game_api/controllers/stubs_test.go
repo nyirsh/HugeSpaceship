@@ -3,6 +3,8 @@ package controllers
 import (
 	"net/http/httptest"
 	"testing"
+
+	"github.com/HugeSpaceship/HugeSpaceship/internal/utils"
 )
 
 func TestEmptyListHandler(t *testing.T) {
@@ -21,5 +23,15 @@ func TestTelemetryConfigHandler(t *testing.T) {
 
 	if w.Code != 200 || w.Body.String() != "<t_enable>false</t_enable>" {
 		t.Errorf("got %d %q", w.Code, w.Body.String())
+	}
+}
+
+func TestAnnounceHandler(t *testing.T) {
+	for _, text := range []string{"", "Welcome!\nServer maintenance on Friday."} {
+		w := httptest.NewRecorder()
+		AnnounceHandler(utils.NewLive(text))(w, httptest.NewRequest("GET", "/announce", nil))
+		if w.Code != 200 || w.Body.String() != text {
+			t.Errorf("got %d %q, want 200 %q", w.Code, w.Body.String(), text)
+		}
 	}
 }

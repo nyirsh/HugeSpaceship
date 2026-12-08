@@ -2,6 +2,8 @@ package controllers
 
 import (
 	"net/http"
+
+	"github.com/HugeSpaceship/HugeSpaceship/internal/utils"
 )
 
 const eulaText = `
@@ -17,11 +19,12 @@ func EulaHandler() http.HandlerFunc {
 	}
 }
 
-func AnnounceHandler() http.HandlerFunc {
+// AnnounceHandler sends the announcement the game shows players after they log in, as it is set
+// now. If it's an empty string then the client won't see it
+func AnnounceHandler(announcement *utils.Live[string]) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		// TODO: Make this configurable via the config file, or better yet integrate with the DB for a news list
-		w.Header().Set("Content-Type", "text/plain")
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		w.WriteHeader(200)
-		w.Write([]byte("")) // If it's an empty string then the client won't see it
+		w.Write([]byte(announcement.Load()))
 	}
 }

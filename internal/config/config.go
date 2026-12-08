@@ -67,6 +67,9 @@ type GameAPIConfig struct {
 	// headers. Empty allows every version
 	PSPExeVersions  []string `env:"PSP_EXE_VERSIONS" usage:"PSP executable versions (X-exe-v) allowed to connect, e.g. v1,v2 (default: all)"`
 	PSPDataVersions []string `env:"PSP_DATA_VERSIONS" usage:"PSP data versions (X-data-v) allowed to connect, e.g. v1,v2 (default: all)"`
+	// A text file holding the message the game shows players after they log in. It is read again
+	// when the server gets SIGHUP. Empty, or an empty file, shows nothing
+	AnnouncementFile string `env:"ANNOUNCEMENT_FILE" usage:"A text file with the message shown to players after they log in; reloaded on SIGHUP (default: none)"`
 }
 
 var CfgPriority = []string{
