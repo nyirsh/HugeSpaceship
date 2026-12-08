@@ -68,6 +68,7 @@ SELECT
   s.id, s.uploader, s.location_x, s.location_y, s.name, s.description, s.root_level, --FIXME: Add game to db schema
   s.icon, s.initially_locked, s.sub_level, s.lbp1only, s.background, s.shareable, s.min_players, s.max_players,
   s.first_published, s.last_updated, s.game, array_to_string(s.author_labels, ',') AS author_labels,
+  s.team_picked_at IS NOT NULL AS mmpick,
  
   COUNT(DISTINCT h.owner) AS heart_count,
   COUNT(DISTINCT tu.owner ) AS thumbs_up_count,

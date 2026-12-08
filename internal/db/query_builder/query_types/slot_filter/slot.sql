@@ -16,6 +16,7 @@ SELECT
     s.max_players,
     s.game,
     array_to_string(s.author_labels, ',') AS author_labels,
+    s.team_picked_at IS NOT NULL AS mmpick,
     COALESCE((EXTRACT(EPOCH FROM s.first_published) * 1000)::bigint, 0) AS first_published_ms,
     COALESCE((EXTRACT(EPOCH FROM s.last_updated) * 1000)::bigint, 0) AS last_updated_ms,
     (SELECT COUNT(1) FROM photos AS ph

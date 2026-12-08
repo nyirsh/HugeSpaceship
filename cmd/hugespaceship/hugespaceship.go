@@ -8,6 +8,7 @@ package main
 
 import (
 	_ "embed"
+	"github.com/HugeSpaceship/HugeSpaceship/internal/admincli"
 	"github.com/HugeSpaceship/HugeSpaceship/internal/config"
 	"github.com/HugeSpaceship/HugeSpaceship/internal/db"
 	"github.com/HugeSpaceship/HugeSpaceship/internal/db/migration"
@@ -42,6 +43,11 @@ func main() {
 	if err != nil {
 		slog.Error("Failed to migrate DB", "err", err)
 		os.Exit(1)
+	}
+
+	// "hugespaceship admin <command>" runs an admin command, such as setting a player's role, and exits
+	if len(os.Args) > 1 && os.Args[1] == "admin" {
+		os.Exit(admincli.Run(pool, os.Args[2:], os.Stdout))
 	}
 
 	res, err := resources.NewResourceManager(pool, cfg)

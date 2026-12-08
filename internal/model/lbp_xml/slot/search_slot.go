@@ -36,7 +36,7 @@ type SearchSlot struct {
 	AverageRating       float32          `xml:"averageRating"`
 	PlayerCount         uint64           `xml:"playerCount"`
 	MatchingPlayers     uint64           `xml:"matchingPlayers"`
-	MMPick              bool             `xml:"mmpick"`
+	MMPick              bool             `xml:"mmpick" db:"mmpick"`
 	IsAdventurePlanet   bool             `xml:"isAdventurePlanet"`
 	Ps4Only             bool             `xml:"ps4Only"`
 	PlayCount           uint64           `xml:"playCount" db:"total_play_count"`

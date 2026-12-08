@@ -89,7 +89,7 @@ func APIBootstrap(r chi.Router, cfg *config.Config, res *resMan.ResourceManager,
 	xmlAPI.Get("/slots/mostUniquePlays", slots.MostUniquePlaysLevelsHandler())
 
 	xmlAPI.Get("/slots/developer", slots.GetDeveloperSlotsHandler())
-	xmlAPI.Get("/slots/mmpicks", controllers.EmptyListHandler("slots")) // no team picks yet
+	xmlAPI.Get("/slots/mmpicks", slots.TeamPicksHandler())
 	xmlAPI.Get("/planetStats", controllers.PlanetStatsHandler())
 
 	xmlAPI.Get("/s/user/{id}", slots.GetSlotHandler())

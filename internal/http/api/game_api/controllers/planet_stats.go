@@ -10,7 +10,7 @@ import (
 )
 
 // PlanetStatsHandler answers planetStats, the level and team pick totals the game shows on the
-// earth: levels published for the player's platform. There are no team picks yet.
+// earth: levels published for the player's platform, and how many of them admins picked.
 func PlanetStatsHandler() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		conn, err := db.GetRequestConnection(r)
@@ -24,7 +24,13 @@ func PlanetStatsHandler() http.HandlerFunc {
 			utils.HttpLog(w, http.StatusInternalServerError, "Failed to count levels")
 			return
 		}
-		if err := utils.XMLMarshal(w, &lbp_xml.PlanetStats{SlotsCount: count}); err != nil {
+		picks, err := db.CountTeamPicks(conn, domain)
+		if err != nil {
+			slog.Error("Failed to count team picks", slog.Any("error", err))
+			utils.HttpLog(w, http.StatusInternalServerError, "Failed to count levels")
+			return
+		}
+		if err := utils.XMLMarshal(w, &lbp_xml.PlanetStats{SlotsCount: count, TeamPicksCount: picks}); err != nil {
 			slog.Error("Failed to send response", slog.Any("error", err))
 		}
 	}

@@ -11,7 +11,7 @@ import (
 // ActivityEvent is one thing a player did, for recent activity. Level events have a SlotType and
 // SlotID; heart_user has the hearted player's name as Target.
 type ActivityEvent struct {
-	Type      string // publish_level, heart_level, dpad_rate_level, play_level, score or heart_user
+	Type      string // publish_level, mm_pick_level, heart_level, dpad_rate_level, play_level, score or heart_user
 	Timestamp int64  // milliseconds
 	Actor     string
 	SlotType  string
@@ -43,6 +43,9 @@ const activitySQL = `WITH events AS (
 	UNION ALL
 	SELECT 'publish_level', s.last_updated::timestamptz, s.uploader, 'user', s.id, NULL, 0, 0, true, s.uploader
 	FROM slots AS s WHERE s.published AND s.domain = $1 AND s.last_updated > s.first_published
+	UNION ALL
+	SELECT 'mm_pick_level', s.team_picked_at, s.team_picked_by, 'user', s.id, NULL, 0, 0, false, s.uploader
+	FROM slots AS s WHERE s.published AND s.domain = $1 AND s.team_picked_by IS NOT NULL
 	UNION ALL
 	SELECT 'heart_level', h.heart_time::timestamptz, h.owner, 'user', h.slot_id, NULL, 0, 0, false, s.uploader
 	FROM hearts AS h JOIN slots AS s ON s.id = h.slot_id

@@ -27,6 +27,7 @@ type testSlot struct {
 func APIBootstrap(pool *pgxpool.Pool) func(r chi.Router) {
 	return func(r chi.Router) {
 		r.Use(middleware.DBCtxMiddleware(pool))
+		r.Route("/admin", adminRoutes)
 		r.Get("/slots/{id}/card", func(writer http.ResponseWriter, request *http.Request) {
 			i, err := strconv.ParseUint(request.PathValue("id"), 10, 64)
 			if err != nil {

@@ -232,6 +232,17 @@ func BusiestLevelsHandler() http.HandlerFunc {
 	}
 }
 
+// TeamPicksHandler answers slots/mmpicks: the levels an admin picked, the newest pick first
+func TeamPicksHandler() http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		conn, err := db.GetRequestConnection(r)
+		if err != nil {
+			panic(err)
+		}
+		query_builder.RenderQuery(conn, w, r, slot_filter.NewTeamPicksFilter())
+	}
+}
+
 // TaggedLevelsHandler answers slots/tag?tag=: the levels whose creator gave them that label, newest
 // first. The Vita can't give levels player tags, so labels are what it has to search by.
 func TaggedLevelsHandler() http.HandlerFunc {
