@@ -19,6 +19,13 @@ import (
 var ddsSum = []byte{0x44, 0x32, 0xc6, 0xa6, 0xe1, 0x18, 0x06, 0x2b, 0x6b, 0xd0, 0xa0, 0xb8, 0x1e, 0xa4, 0xd7, 0xb8, 0x0f, 0xc1, 0xfe, 0x72}
 var ddsSize = int64(4736)
 
+func mustReader(r io.Reader, err error) io.Reader {
+	if err != nil {
+		panic(err)
+	}
+	return r
+}
+
 func mustBytes(b []byte, err error) []byte {
 	if err != nil {
 		panic(err)
@@ -69,7 +76,6 @@ func TestIMGToPNG(t *testing.T) {
 		wantHash string
 		wantErr  bool
 	}{
-		// TODO: Add testdata cases.
 		{
 			name: "valid image",
 			args: args{
@@ -77,6 +83,36 @@ func TestIMGToPNG(t *testing.T) {
 			},
 			wantHash: "50764b5005cda7edef89733ae2835338fa50e0b03375e9a4431dd5b9c2928a2c",
 			wantErr:  false,
+		},
+		{
+			name: "png image",
+			args: args{
+				r: bytes.NewBuffer(mustBytes(os.ReadFile("../../testdata/image/test.png"))),
+			},
+			wantHash: "50764b5005cda7edef89733ae2835338fa50e0b03375e9a4431dd5b9c2928a2c", // the same picture as test.dds
+			wantErr:  false,
+		},
+		{
+			name: "decompressed texture",
+			args: args{
+				r: mustReader(DecompressImage(bytes.NewReader(testdata.TestDDSCompressed))),
+			},
+			wantHash: "50764b5005cda7edef89733ae2835338fa50e0b03375e9a4431dd5b9c2928a2c", // the same image as test.dds
+			wantErr:  false,
+		},
+		{
+			name: "not an image",
+			args: args{
+				r: bytes.NewBufferString("this is not an image, just some text that goes on for a while"),
+			},
+			wantErr: true,
+		},
+		{
+			name: "truncated png",
+			args: args{
+				r: bytes.NewBuffer(mustBytes(os.ReadFile("../../testdata/image/test.png"))[:100]),
+			},
+			wantErr: true,
 		},
 		{
 			name: "nil reader",

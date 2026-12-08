@@ -22,7 +22,7 @@ import (
 var (
 	// Magic numbers
 	pngMagic  = []byte{0x89, 0x50, 0x4e, 0x47}
-	jpegMagic = []byte{0x4A, 0x46, 0x49, 0x46}
+	jpegMagic = []byte{0xFF, 0xD8, 0xFF}
 	texMagic  = []byte("TEX ")
 )
 
@@ -31,12 +31,8 @@ func decompressZlibData(reader io.Reader, len uint16) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer func(zlibReader io.ReadCloser) {
-		err := zlibReader.Close()
-		if err != nil {
-			panic(err)
-		}
-	}(zlibReader)
+	// Closing only reports a broken stream, which reading below already does
+	defer zlibReader.Close()
 
 	inflatedData := make([]byte, len)
 	n, err := io.ReadFull(zlibReader, inflatedData)
@@ -56,12 +52,12 @@ func decompressZlibData(reader io.Reader, len uint16) ([]byte, error) {
 func DecompressImage(inReader io.Reader) (io.Reader, error) {
 	reader := bufio.NewReader(inReader)
 
-	magic, err := reader.Peek(9)
+	magic, err := reader.Peek(4)
 	if err != nil {
 		return nil, err
 	}
 
-	if bytes.HasPrefix(magic, pngMagic) || bytes.HasSuffix(magic, jpegMagic) {
+	if bytes.HasPrefix(magic, pngMagic) || bytes.HasPrefix(magic, jpegMagic) {
 		return reader, nil
 	}
 
@@ -93,7 +89,9 @@ func DecompressImage(inReader io.Reader) (io.Reader, error) {
 	buf := new(bytes.Buffer)
 	for i := uint16(0); i < chunks; i++ {
 		deflatedData := make([]byte, compressed[i])
-		_, err = io.ReadFull(reader, deflatedData)
+		if _, err := io.ReadFull(reader, deflatedData); err != nil {
+			return nil, fmt.Errorf("read chunk %d: %w", i, err)
+		}
 
 		if compressed[i] == decompressed[i] {
 			buf.Write(deflatedData)
