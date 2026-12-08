@@ -138,6 +138,7 @@ func APIBootstrap(r chi.Router, cfg *config.Config, res *resMan.ResourceManager,
 
 	// Photo
 	xmlAPI.Post("/uploadPhoto", photos.UploadPhoto())
+	xmlAPI.Post("/deletePhoto/{id}", photos.DeletePhotoHandler())
 	xmlAPI.Get("/photos/by", photos.GetPhotosByHandler())
 	xmlAPI.Get("/photos/with", photos.GetPhotosWithHandler())
 	xmlAPI.Get("/photos/{slotType}/{id}", photos.GetSlotPhotosHandler())

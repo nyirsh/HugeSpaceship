@@ -2,10 +2,12 @@ package db
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"github.com/HugeSpaceship/HugeSpaceship/internal/model/common"
 	"github.com/HugeSpaceship/HugeSpaceship/internal/model/lbp_xml/photos"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"strconv"
 )
@@ -158,4 +160,27 @@ func CountLevelPhotos(conn *pgxpool.Conn, level LevelRef) (uint64, error) {
 		"SELECT COUNT(1) FROM photos WHERE domain = $1 AND slottype = $2::slottype AND slotfield = $3",
 		level.Domain, level.Type, strconv.FormatUint(level.ID, 10)).Scan(&count)
 	return count, err
+}
+
+// ErrNotYourPhoto is a player deleting a photo someone else took
+var ErrNotYourPhoto = errors.New("only a photo's author deletes it")
+
+// DeletePhoto deletes a photo, for the player who took it only, as Refresh does. A photo that
+// doesn't exist gives pgx.ErrNoRows. Its images stay, as other photos or levels may use them.
+func DeletePhoto(conn *pgxpool.Conn, id int64, by uuid.UUID) error {
+	ctx := context.Background()
+	return pgx.BeginFunc(ctx, conn, func(tx pgx.Tx) error {
+		var author *uuid.UUID
+		if err := tx.QueryRow(ctx, "SELECT author FROM photos WHERE id = $1", id).Scan(&author); err != nil {
+			return err
+		}
+		if author == nil || *author != by {
+			return ErrNotYourPhoto
+		}
+		if _, err := tx.Exec(ctx, "DELETE FROM photo_subjects WHERE photo_id = $1", id); err != nil {
+			return err
+		}
+		_, err := tx.Exec(ctx, "DELETE FROM photos WHERE id = $1", id)
+		return err
+	})
 }
