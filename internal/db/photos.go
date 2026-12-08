@@ -147,6 +147,13 @@ func GetPhotosWith(conn *pgxpool.Conn, subject uuid.UUID, domain uint, pageSize,
 		pageSize, pageStart, subject, domain)
 }
 
+// GetSlotPhotosBy returns the photos a player took in a level: slotType is user or developer, and
+// id its ID
+func GetSlotPhotosBy(conn *pgxpool.Conn, slotType string, id uint64, author uuid.UUID, domain uint, pageSize, pageStart uint64) ([]photos.Photo, error) {
+	return listPhotos(conn, "p.slottype = $1::slottype AND p.slotfield = $2 AND p.domain = $3 AND p.author = $4",
+		pageSize, pageStart, slotType, strconv.FormatUint(id, 10), domain, author)
+}
+
 // GetSlotPhotos returns the photos taken in a level: slotType is user or developer, and id its ID
 func GetSlotPhotos(conn *pgxpool.Conn, slotType string, id uint64, domain uint, pageSize, pageStart uint64) ([]photos.Photo, error) {
 	return listPhotos(conn, "p.slottype = $1::slottype AND p.slotfield = $2 AND p.domain = $3",

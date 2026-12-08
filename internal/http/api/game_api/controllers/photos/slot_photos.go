@@ -1,6 +1,7 @@
 package photos
 
 import (
+	"errors"
 	"log/slog"
 	"net/http"
 	"strconv"
@@ -9,9 +10,12 @@ import (
 	"github.com/HugeSpaceship/HugeSpaceship/internal/model/lbp_xml"
 	"github.com/HugeSpaceship/HugeSpaceship/internal/model/lbp_xml/photos"
 	"github.com/HugeSpaceship/HugeSpaceship/internal/utils"
+	"github.com/jackc/pgx/v5"
 )
 
-// GetSlotPhotosHandler answers photos/{slotType}/{id}: the photos taken in a level, newest first
+// GetSlotPhotosHandler answers photos/{slotType}/{id}: the photos taken in a level, newest first.
+// With ?by=, only the photos that player took there, as Refresh answers; a player who isn't there
+// took none.
 func GetSlotPhotosHandler() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		slotType := r.PathValue("slotType")
@@ -27,14 +31,32 @@ func GetSlotPhotosHandler() http.HandlerFunc {
 			panic(err)
 		}
 		domain := utils.GetContextValue[uint](r.Context(), "domain")
-		list, err := db.GetSlotPhotos(conn, slotType, id, domain, size, start)
+		var list []photos.Photo
+		if by := r.URL.Query().Get("by"); by != "" {
+			author, lookupErr := db.UserIDByName(conn, by)
+			if errors.Is(lookupErr, pgx.ErrNoRows) {
+				sendPhotos(w, nil)
+				return
+			} else if lookupErr != nil {
+				slog.Error("Failed to get player", slog.Any("error", lookupErr))
+				utils.HttpLog(w, http.StatusInternalServerError, "Failed to get photos")
+				return
+			}
+			list, err = db.GetSlotPhotosBy(conn, slotType, id, author, domain, size, start)
+		} else {
+			list, err = db.GetSlotPhotos(conn, slotType, id, domain, size, start)
+		}
 		if err != nil {
 			slog.Error("Failed to get photos", slog.Any("error", err))
 			utils.HttpLog(w, http.StatusInternalServerError, "Failed to get photos")
 			return
 		}
-		if err := utils.XMLMarshal(w, &photos.Photos{Photos: list}); err != nil {
-			slog.Error("Failed to send response", slog.Any("error", err))
-		}
+		sendPhotos(w, list)
+	}
+}
+
+func sendPhotos(w http.ResponseWriter, list []photos.Photo) {
+	if err := utils.XMLMarshal(w, &photos.Photos{Photos: list}); err != nil {
+		slog.Error("Failed to send response", slog.Any("error", err))
 	}
 }
