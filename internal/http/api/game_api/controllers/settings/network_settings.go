@@ -112,10 +112,11 @@ EnableHackChecks                false
 func NetSettingsHandler(cfg *config.Config) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/plain")
-		// A full URL, the game API's by default. Without a scheme, the game takes all of it for a host name
-		cdn := strings.TrimSuffix(cfg.GameAPI.CDNHostName, "/")
+		// A bare host name, the game API's by default: the game looks up the whole value, so a scheme
+		// or a path would make it fail
+		cdn := strings.TrimSpace(cfg.GameAPI.CDNHostName)
 		if cdn == "" {
-			cdn = utils.GameAPIURL(cfg.GameAPI.ExternalURL, r)
+			cdn = utils.GameAPIHostName(cfg.GameAPI.ExternalURL, r)
 		}
 		settings := strings.Replace(networkSettingsTemplate, cdnHostPlaceholder, cdn, 1)
 		w.Write([]byte(settings))

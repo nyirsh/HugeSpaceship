@@ -40,3 +40,13 @@ func TestGameAPIURL(t *testing.T) {
 		})
 	}
 }
+
+func TestGameAPIHostName(t *testing.T) {
+	withPort := httptest.NewRequest("GET", "http://lbp.example.com:10060/api/LBP_XML/network_settings.nws", nil)
+	if got := GameAPIHostName("", withPort); got != "lbp.example.com" {
+		t.Errorf("from the request: %q, want lbp.example.com", got)
+	}
+	if got := GameAPIHostName("https://lbp.example.org:8443/api/LBP_XML", withPort); got != "lbp.example.org" {
+		t.Errorf("from the external URL: %q, want lbp.example.org", got)
+	}
+}

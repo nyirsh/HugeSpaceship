@@ -2,6 +2,7 @@ package utils
 
 import (
 	"net/http"
+	"net/url"
 	"strings"
 )
 
@@ -23,4 +24,13 @@ func GameAPIURL(external string, r *http.Request) string {
 		scheme = forwarded
 	}
 	return scheme + "://" + r.Host + GameAPIPath
+}
+
+// GameAPIHostName is the host name in GameAPIURL, without a port
+func GameAPIHostName(external string, r *http.Request) string {
+	u, err := url.Parse(GameAPIURL(external, r))
+	if err != nil {
+		return ""
+	}
+	return u.Hostname()
 }

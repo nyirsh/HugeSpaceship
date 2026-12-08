@@ -54,8 +54,9 @@ type GameAPIConfig struct {
 	AlternateDigestKey string `env:"ALTERNATE_DIGEST_KEY"`
 	// The game API's URL as games reach it, sent as the title storage URL
 	ExternalURL string `env:"EXTERNAL_URL" usage:"The game API's public URL, e.g. https://lbp.example.com/api/LBP_XML (default: from each request)"`
-	// Sent as network_settings.nws' CDNHostName, a full URL like ExternalURL. When empty, it's the game API's URL
-	CDNHostName string `env:"CDN_HOST_NAME" usage:"The CDN URL sent to games as CDNHostName (default: the game API's URL)"`
+	// Sent as network_settings.nws' CDNHostName: a bare host name, which the game looks up as it is.
+	// When empty, it's the game API's host name
+	CDNHostName string `env:"CDN_HOST_NAME" usage:"The host name sent to games as CDNHostName, e.g. cdn.example.com (default: the game API's)"`
 }
 
 var CfgPriority = []string{
