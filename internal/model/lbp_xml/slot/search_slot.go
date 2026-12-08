@@ -54,7 +54,7 @@ type SearchSlot struct {
 	FirstPublished    int64  `xml:"firstPublished" db:"first_published_ms"` // milliseconds since 1970
 	LastUpdated       int64  `xml:"lastUpdated" db:"last_updated_ms"`
 	CommentCount      uint64 `xml:"commentCount" db:"comment_count"`
-	ReviewCount       uint64 `xml:"reviewCount"`
+	ReviewCount       uint64 `xml:"reviewCount" db:"review_count"`
 	PhotoCount        uint64 `xml:"photoCount" db:"photo_count"`
 	AuthorPhotoCount  uint64 `xml:"authorPhotoCount" db:"author_photo_count"`
 	CommentsEnabled   bool   `xml:"commentsEnabled"`

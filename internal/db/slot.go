@@ -77,7 +77,8 @@ SELECT
   (SELECT COUNT(DISTINCT sc.main_player) FROM scoreboard AS sc
    WHERE sc.slot_type = 'user' AND sc.slot_id = s.id) AS completion_count,
   (SELECT COUNT(1) FROM level_comments AS lc
-   WHERE lc.domain = s.domain AND lc.slot_type = 'user' AND lc.slot_id = s.id) AS comment_count
+   WHERE lc.domain = s.domain AND lc.slot_type = 'user' AND lc.slot_id = s.id) AS comment_count,
+  (SELECT COUNT(1) FROM reviews AS rv WHERE rv.slot_id = s.id) AS review_count
 FROM 
   slots AS s
 LEFT JOIN 

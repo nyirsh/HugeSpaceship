@@ -5,9 +5,11 @@ import (
 	"github.com/HugeSpaceship/HugeSpaceship/internal/db"
 	"github.com/HugeSpaceship/HugeSpaceship/internal/db/query_builder"
 	"github.com/HugeSpaceship/HugeSpaceship/internal/db/query_builder/query_types/slot_filter"
+	"github.com/HugeSpaceship/HugeSpaceship/internal/http/api/game_api/controllers/reviews"
 	"github.com/HugeSpaceship/HugeSpaceship/internal/matching"
 	"github.com/HugeSpaceship/HugeSpaceship/internal/model/auth"
 	"github.com/HugeSpaceship/HugeSpaceship/internal/model/lbp_xml"
+	slotModel "github.com/HugeSpaceship/HugeSpaceship/internal/model/lbp_xml/slot"
 	httpUtils "github.com/HugeSpaceship/HugeSpaceship/internal/utils"
 	"log/slog"
 	"net/http"
@@ -92,6 +94,11 @@ func GetSlotHandler() http.HandlerFunc {
 		if session, ok := r.Context().Value("session").(auth.Session); ok {
 			if err := db.SetSlotViewerFields(conn, &slot, session.UserID); err != nil {
 				slog.Error("Failed to get the player's thumb and plays", slog.Any("error", err))
+			}
+			if review, err := db.GetYourReview(conn, slot.ID, session.UserID); err != nil {
+				slog.Error("Failed to get the player's review", slog.Any("error", err))
+			} else if review != nil {
+				slot.YourReview = &slotModel.YourReview{Review: *reviews.NewReview(*review)}
 			}
 		}
 

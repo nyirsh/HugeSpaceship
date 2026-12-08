@@ -62,7 +62,7 @@ type Slot struct {
 	YourDPadRating    int     `xml:"yourDPadRating"`
 	YourLBP1PlayCount uint64  `xml:"yourlbp1PlayCount"`
 	YourLBP2PlayCount uint64  `xml:"yourlbp2PlayCount"`
-	ReviewCount       uint64  `xml:"reviewCount"`
+	ReviewCount       uint64  `xml:"reviewCount" db:"review_count"`
 	CommentCount      uint64  `xml:"commentCount" db:"comment_count"`
 	PhotoCount        uint64  `xml:"photoCount"`
 	AuthorPhotoCount  uint64  `xml:"authorPhotoCount"`
@@ -78,6 +78,7 @@ type Slot struct {
 	AuthorLabels        string          `xml:"authorLabels" db:"author_labels"` // the labels its creator picked
 	Labels              string          `xml:"labels"`                          // every label it shows: the same, for now
 	PublishedIn         common.GameType `xml:"publishedIn"`
+	YourReview          *YourReview     `xml:"yourReview,omitempty" db:"-"` // the viewer's own review
 	PlayCount           uint64          `xml:"playCount" db:"total_play_count"`
 	CompletionCount     uint64          `xml:"completionCount" db:"completion_count"`
 	Lbp1PlayCount       uint64          `xml:"lbp1PlayCount"`

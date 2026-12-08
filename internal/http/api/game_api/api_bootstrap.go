@@ -9,6 +9,7 @@ import (
 	"github.com/HugeSpaceship/HugeSpaceship/internal/http/api/game_api/controllers/moderation"
 	"github.com/HugeSpaceship/HugeSpaceship/internal/http/api/game_api/controllers/photos"
 	"github.com/HugeSpaceship/HugeSpaceship/internal/http/api/game_api/controllers/resources"
+	"github.com/HugeSpaceship/HugeSpaceship/internal/http/api/game_api/controllers/reviews"
 	"github.com/HugeSpaceship/HugeSpaceship/internal/http/api/game_api/controllers/settings"
 	"github.com/HugeSpaceship/HugeSpaceship/internal/http/api/game_api/controllers/slots"
 	"github.com/HugeSpaceship/HugeSpaceship/internal/http/api/game_api/controllers/users"
@@ -157,7 +158,10 @@ func APIBootstrap(r chi.Router, cfg *config.Config, res *resMan.ResourceManager,
 	xmlAPI.Get("/slots/like/{slotType}/{id}", slots.LikeLevelsHandler())
 
 	// Lists the server doesn't keep yet: always empty
-	xmlAPI.Get("/reviewsBy/{username}", controllers.EmptyListHandler("reviews")) // reviews aren't stored yet
-	xmlAPI.Get("/reviewsFor/{slotType}/{id}", controllers.EmptyListHandler("reviews"))
+	xmlAPI.Get("/reviewsBy/{username}", reviews.ReviewsByHandler())
+	xmlAPI.Get("/reviewsFor/{slotType}/{id}", reviews.ReviewsForHandler())
+	xmlAPI.Post("/postReview/{slotType}/{id}", reviews.PostReviewHandler())
+	xmlAPI.Post("/rateReview/{slotType}/{id}/{username}", reviews.RateReviewHandler())
+	xmlAPI.Post("/deleteReview/{slotType}/{id}/{username}", reviews.DeleteReviewHandler())
 
 }
