@@ -57,10 +57,22 @@ func (curve *Curve) IsOnCurve(x, y *big.Int) bool {
 	return x3.Cmp(y2) == 0
 }
 
-// TODO: double check if the function is okay
+// zForAffine returns a Jacobian Z value for the affine point (x, y): 0 for (0, 0), which is how
+// crypto/elliptic writes the point at infinity, otherwise 1.
+func zForAffine(x, y *big.Int) *big.Int {
+	z := new(big.Int)
+	if x.Sign() != 0 || y.Sign() != 0 {
+		z.SetInt64(1)
+	}
+	return z
+}
+
 // affineFromJacobian reverses the Jacobian transform. See the comment at the
-// top of the file.
+// top of the file. The point at infinity, z = 0, comes out as (0, 0).
 func (curve *Curve) affineFromJacobian(x, y, z *big.Int) (xOut, yOut *big.Int) {
+	if z.Sign() == 0 {
+		return new(big.Int), new(big.Int)
+	}
 	zinv := new(big.Int).ModInverse(z, curve.P)
 	zinvsq := new(big.Int).Mul(zinv, zinv)
 
@@ -74,14 +86,22 @@ func (curve *Curve) affineFromJacobian(x, y, z *big.Int) (xOut, yOut *big.Int) {
 
 // Add returns the sum of (x1,y1) and (x2,y2)
 func (curve *Curve) Add(x1, y1, x2, y2 *big.Int) (*big.Int, *big.Int) {
-	z := new(big.Int).SetInt64(1)
-	return curve.affineFromJacobian(curve.addJacobian(x1, y1, z, x2, y2, z))
+	z1 := zForAffine(x1, y1)
+	z2 := zForAffine(x2, y2)
+	return curve.affineFromJacobian(curve.addJacobian(x1, y1, z1, x2, y2, z2))
 }
 
 // addJacobian takes two points in Jacobian coordinates, (x1, y1, z1) and
 // (x2, y2, z2) and returns their sum, also in Jacobian form.
 func (curve *Curve) addJacobian(x1, y1, z1, x2, y2, z2 *big.Int) (*big.Int, *big.Int, *big.Int) {
 	// See http://hyperellipticurve.org/EFD/g1p/auto-shortw-jacobian-0.html#addition-add-2007-bl
+	// The formula doesn't cover the point at infinity, nor adding a point to itself
+	if z1.Sign() == 0 {
+		return new(big.Int).Set(x2), new(big.Int).Set(y2), new(big.Int).Set(z2)
+	}
+	if z2.Sign() == 0 {
+		return new(big.Int).Set(x1), new(big.Int).Set(y1), new(big.Int).Set(z1)
+	}
 	z1z1 := new(big.Int).Mul(z1, z1)
 	z1z1.Mod(z1z1, curve.P)
 	z2z2 := new(big.Int).Mul(z2, z2)
@@ -109,6 +129,12 @@ func (curve *Curve) addJacobian(x1, y1, z1, x2, y2, z2 *big.Int) (*big.Int, *big
 	if r.Sign() == -1 {
 		r.Add(r, curve.P)
 	}
+	if h.Sign() == 0 && r.Sign() == 0 {
+		// The same point: the addition formula would give infinity, so double it instead
+		return curve.doubleJacobian(x1, y1, z1)
+	}
+	// With h = 0 but r != 0 the points are each other's negatives, and the formula gives
+	// z3 = 0, the point at infinity, as it should
 	r.Lsh(r, 1)
 	v := new(big.Int).Mul(u1, i)
 
@@ -145,7 +171,7 @@ func (curve *Curve) addJacobian(x1, y1, z1, x2, y2, z2 *big.Int) (*big.Int, *big
 
 // Double returns 2*(x,y)
 func (curve *Curve) Double(x1, y1 *big.Int) (*big.Int, *big.Int) {
-	z1 := new(big.Int).SetInt64(1)
+	z1 := zForAffine(x1, y1)
 	return curve.affineFromJacobian(curve.doubleJacobian(x1, y1, z1))
 }
 
@@ -177,24 +203,19 @@ func (curve *Curve) doubleJacobian(x, y, z *big.Int) (*big.Int, *big.Int, *big.I
 	y3.Mod(y3, curve.P)
 
 	z3 := new(big.Int).Mul(y, z) //Y1*Z1
-	z3.Mul(big.NewInt(2), z3)    //3*Y1*Z1
+	z3.Mul(big.NewInt(2), z3)    //2*Y1*Z1
 	z3.Mod(z3, curve.P)
 
 	return x3, y3, z3
 }
 
-// TODO: double check if it is okay
-// ScalarMult returns k*(Bx,By) where k is a number in big-endian form.
+// ScalarMult returns k*(Bx,By) where k is a number in big-endian form. Like crypto/elliptic, it
+// returns (0, 0) for the point at infinity, e.g. when k is 0 or a multiple of N.
 func (curve *Curve) ScalarMult(Bx, By *big.Int, k []byte) (*big.Int, *big.Int) {
-	// We have a slight problem in that the identity of the group (the
-	// point at infinity) cannot be represented in (x, y) form on a finite
-	// machine. Thus the standard add/double algorithm has to be tweaked
-	// slightly: our initial state is not the identity, but x, and we
-	// ignore the first true bit in |k|.  If we don't find any true bits in
-	// |k|, then we return nil, nil, because we cannot return the identity
-	// element.
+	// The initial state is not the identity (the point at infinity) but B, and the first true
+	// bit in |k| is skipped, which saves a few operations. If there is no true bit, k is 0.
 
-	Bz := new(big.Int).SetInt64(1)
+	Bz := zForAffine(Bx, By)
 	x := Bx
 	y := By
 	z := Bz
@@ -217,7 +238,7 @@ func (curve *Curve) ScalarMult(Bx, By *big.Int, k []byte) (*big.Int, *big.Int) {
 	}
 
 	if !seenFirstTrue {
-		return nil, nil
+		return new(big.Int), new(big.Int)
 	}
 
 	return curve.affineFromJacobian(x, y, z)

@@ -27,3 +27,18 @@ func TestVerifyTicket(t *testing.T) {
 		t.Error("Ticket is not valid")
 	}
 }
+
+func TestVerifyTicketRejectsTampering(t *testing.T) {
+	for name, data := range map[string][]byte{"PSN": testdata.ExamplePSNTicket, "RPCN": testdata.ExampleRPCNTicket} {
+		ticket, err := npticket.NewParser(data).Parse()
+		if err != nil {
+			t.Fatal(err)
+		}
+		tampered := append([]byte(nil), ticket.BodyHash...)
+		tampered[0] ^= 1
+		ticket.BodyHash = tampered
+		if VerifyTicket(ticket) {
+			t.Errorf("%s: a ticket with a changed body verified", name)
+		}
+	}
+}
