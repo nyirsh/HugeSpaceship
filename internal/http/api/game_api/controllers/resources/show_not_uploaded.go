@@ -23,7 +23,7 @@ func ShowNotUploadedHandler(resMan *resources.ResourceManager) http.HandlerFunc 
 			return
 		}
 
-		// This checks to see if the resources already exist in the DB
+		// The resources the server doesn't have yet, which the game is to upload
 		resourcesToUpload, err := resMan.HasResources(r.Context(), res.Resources)
 		if err != nil {
 			utils.HttpLog(w, http.StatusInternalServerError, "Failed to check resources")
@@ -31,7 +31,9 @@ func ShowNotUploadedHandler(resMan *resources.ResourceManager) http.HandlerFunc 
 			return
 		}
 
-		err = utils.XMLMarshal(w, &resourcesToUpload)
+		// The game reads the answer as <resources><resource>hash</resource>…</resources>, and can't
+		// upload anything without it
+		err = utils.XMLMarshal(w, &lbp_xml.Resources{Resources: resourcesToUpload})
 		if err != nil {
 			utils.HttpLog(w, http.StatusInternalServerError, "Failed to marshal XML")
 			return
