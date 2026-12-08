@@ -91,8 +91,12 @@ func APIBootstrap(r chi.Router, cfg *config.Config, res *resMan.ResourceManager,
 	xmlAPI.Post("/scoreboard/{levelType}/{levelID}", slots.UploadScoreHandler())
 	xmlAPI.Get("/topscores/{slotType}/{id}/{type}", slots.TopScoresHandler())
 	xmlAPI.Get("/friendscores/{slotType}/{id}/{type}", slots.TopScoresHandler())
+	// The Vita posts nearscores with the players to rank around in the body
 	xmlAPI.Get("/nearscores/{slotType}/{id}/{type}", slots.TopScoresHandler())
+	xmlAPI.Post("/nearscores/{slotType}/{id}/{type}", slots.TopScoresHandler())
+	// The Vita puts the challenge's ID before the type
 	xmlAPI.Get("/topchallengescores/{slotType}/{id}/{type}", slots.TopScoresHandler())
+	xmlAPI.Get("/topchallengescores/{slotType}/{id}/{challengeId}/{type}", slots.TopScoresHandler())
 	xmlAPI.Post("/dpadrate/user/{id}", slots.DPadRateHandler())
 
 	xmlAPI.Post("/startPublish", slots.StartPublishHandler(res))
@@ -105,7 +109,8 @@ func APIBootstrap(r chi.Router, cfg *config.Config, res *resMan.ResourceManager,
 
 	// Photo
 	xmlAPI.Post("/uploadPhoto", photos.UploadPhoto())
-	xmlAPI.Post("/photos/by", photos.GetPhotosBy())
+	xmlAPI.Get("/photos/by", photos.GetPhotosByHandler())
+	xmlAPI.Get("/photos/with", photos.GetPhotosWithHandler())
 	xmlAPI.Get("/photos/{slotType}/{id}", photos.GetSlotPhotosHandler())
 
 	// Resource management/moderation

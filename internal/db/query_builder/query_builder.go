@@ -3,6 +3,7 @@ package query_builder
 import (
 	"context"
 	"encoding/xml"
+	"github.com/HugeSpaceship/HugeSpaceship/internal/db"
 	"github.com/HugeSpaceship/HugeSpaceship/internal/model/lbp_xml"
 	"github.com/HugeSpaceship/HugeSpaceship/internal/model/lbp_xml/slot"
 	httpUtils "github.com/HugeSpaceship/HugeSpaceship/internal/utils"
@@ -16,7 +17,11 @@ func RunQuery(conn *pgxpool.Conn, filter SearchFilter, data lbp_xml.PaginationDa
 	if err != nil {
 		return slot.PaginatedSlotList[slot.SearchSlot]{}, err
 	}
-	return filter.RunQuery(tx, int(data.Domain), data.Start, data.Size)
+	slots, err := filter.RunQuery(tx, int(data.Domain), data.Start, data.Size)
+	if err != nil {
+		return slots, err
+	}
+	return slots, db.SetViewerSlotFields(tx, slots.Slots, data.Viewer)
 }
 
 func RunWebQuery(conn *pgxpool.Conn, filter SearchFilter, start, pageSize uint) ([]slot.SearchSlot, error) {

@@ -1,48 +1,67 @@
 package photos
 
 import (
-	"github.com/HugeSpaceship/HugeSpaceship/internal/db"
-	"github.com/HugeSpaceship/HugeSpaceship/internal/model/common"
-	"github.com/HugeSpaceship/HugeSpaceship/internal/utils"
+	"errors"
 	"log/slog"
 	"net/http"
-	"strconv"
+
+	"github.com/HugeSpaceship/HugeSpaceship/internal/db"
+	"github.com/HugeSpaceship/HugeSpaceship/internal/model/common"
+	"github.com/HugeSpaceship/HugeSpaceship/internal/model/lbp_xml"
+	"github.com/HugeSpaceship/HugeSpaceship/internal/model/lbp_xml/photos"
+	"github.com/HugeSpaceship/HugeSpaceship/internal/utils"
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-func GetPhotosBy() http.HandlerFunc {
+type playerPhotos func(conn *pgxpool.Conn, user uuid.UUID, domain uint, pageSize, pageStart uint64) ([]photos.Photo, error)
+
+// playerPhotosHandler answers a GET of photos/by or photos/with?user=, newest first. A player the
+// server doesn't know has no photos: the Vita logs out on a 404.
+func playerPhotosHandler(list playerPhotos) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		name := r.URL.Query().Get("user")
+		if name == "" {
+			utils.HttpLog(w, http.StatusBadRequest, "Missing user")
+			return
+		}
+		start, size := lbp_xml.GetPage(r, 10, 100)
+
 		conn, err := db.GetRequestConnection(r)
 		if err != nil {
 			panic(err)
 		}
-
-		user, err := db.GetUserByName(conn, r.URL.Query().Get("user"), common.LBP2)
-		if err != nil {
-			utils.HttpLog(w, http.StatusBadRequest, "invalid User")
+		result := []photos.Photo{}
+		user, err := db.GetUserByName(conn, name, common.LBP2)
+		switch {
+		case errors.Is(err, pgx.ErrNoRows):
+		case err != nil:
+			slog.Error("Failed to look up user", slog.Any("error", err))
+			utils.HttpLog(w, http.StatusInternalServerError, "Failed to get photos")
+			return
+		default:
+			domain := utils.GetContextValue[uint](r.Context(), "domain")
+			result, err = list(conn, user.ID, domain, size, start)
+			if err != nil {
+				slog.Error("Failed to get photos", slog.Any("error", err))
+				utils.HttpLog(w, http.StatusInternalServerError, "Failed to get photos")
+				return
+			}
 		}
 
-		pageSize, err := strconv.ParseUint(r.URL.Query().Get("pageSize"), 10, 64)
-		if err != nil {
-			utils.HttpLog(w, http.StatusBadRequest, "invalid pageSize")
-			return
-		}
-		pageStart, err := strconv.ParseUint(r.URL.Query().Get("pageStart"), 10, 64)
-		if err != nil {
-			utils.HttpLog(w, http.StatusBadRequest, "invalid pageStart")
-			return
-		}
-
-		domain := utils.GetContextValue[uint](r.Context(), "domain")
-		photos, err := db.GetPhotos(conn, user.ID, pageSize, pageStart, domain)
-		if err != nil {
-			utils.HttpLog(w, http.StatusInternalServerError, "failed to get photos")
-			return
-		}
-
-		err = utils.XMLMarshal(w, photos)
-		if err != nil {
-			slog.Error("Failed to marshal XML", slog.Any("error", err))
-			return
+		if err := utils.XMLMarshal(w, &photos.Photos{Photos: result}); err != nil {
+			slog.Error("Failed to send response", slog.Any("error", err))
 		}
 	}
+}
+
+// GetPhotosByHandler answers photos/by?user=: the photos a player took
+func GetPhotosByHandler() http.HandlerFunc {
+	return playerPhotosHandler(db.GetPhotosBy)
+}
+
+// GetPhotosWithHandler answers photos/with?user=: the photos a player is in
+func GetPhotosWithHandler() http.HandlerFunc {
+	return playerPhotosHandler(db.GetPhotosWith)
 }

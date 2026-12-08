@@ -47,9 +47,9 @@ type User struct {
 	Location                  common.Location `xml:"location"`
 	LocationX                 int32           `xml:"-" db:"location_x"`
 	LocationY                 int32           `xml:"-" db:"location_y"`
-	FavouriteSlotCount        string          `xml:"favouriteslotcount"`
-	FavouriteUserCount        string          `xml:"favouriteusercount"`
-	QueuedLevelCount          string          `xml:"lolcatftwcount"`
+	FavouriteSlotCount        int             `xml:"favouriteSlotCount"` // the game reads these three in camelCase
+	FavouriteUserCount        int             `xml:"favouriteUserCount"`
+	QueuedLevelCount          int             `xml:"lolcatftwCount"`
 	Pins                      string          `xml:"pins"`
 	StaffChallengeGoldCount   string          `xml:"staffchallengegoldcount"`
 	StaffChallengeSilverCount string          `xml:"staffchallengesilvercount"`

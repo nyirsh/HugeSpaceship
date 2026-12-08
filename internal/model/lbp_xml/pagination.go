@@ -1,16 +1,19 @@
 package lbp_xml
 
 import (
+	"github.com/HugeSpaceship/HugeSpaceship/internal/model/auth"
 	"github.com/HugeSpaceship/HugeSpaceship/internal/utils"
+	"github.com/google/uuid"
 	"net/http"
 	"strconv"
 )
 
 type PaginationData struct {
-	Size   uint `form:"pageSize"`
-	Start  uint `form:"pageStart"`
-	Page   uint `form:"page"`
-	Domain uint `form:"-"`
+	Size   uint      `form:"pageSize"`
+	Start  uint      `form:"pageStart"`
+	Page   uint      `form:"page"`
+	Domain uint      `form:"-"`
+	Viewer uuid.UUID `form:"-"` // the player asking, for the fields about them such as yourDPadRating
 }
 
 func GetPaginationData(r *http.Request) (PaginationData, error) {
@@ -44,6 +47,10 @@ pastPageStart:
 		Size:   uint(pageSize),
 		Start:  uint(pageStart),
 		Page:   uint(pageNumber),
+	}
+	// Lists outside the game (the website's) have no session
+	if session, ok := r.Context().Value("session").(auth.Session); ok {
+		pageData.Viewer = session.UserID
 	}
 
 	if pageData.Page != 0 {

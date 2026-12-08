@@ -15,6 +15,12 @@ SELECT
     s.min_players,
     s.max_players,
     s.game,
+    COALESCE((EXTRACT(EPOCH FROM s.first_published) * 1000)::bigint, 0) AS first_published_ms,
+    COALESCE((EXTRACT(EPOCH FROM s.last_updated) * 1000)::bigint, 0) AS last_updated_ms,
+    (SELECT COUNT(1) FROM photos AS ph
+     WHERE ph.slottype = 'user' AND ph.slotfield = s.id::text) AS photo_count,
+    (SELECT COUNT(1) FROM photos AS ph
+     WHERE ph.slottype = 'user' AND ph.slotfield = s.id::text AND ph.author = s.uploader) AS author_photo_count,
 
     COUNT(DISTINCT h.owner) AS heart_count,
     COUNT(DISTINCT tu.owner ) AS thumbs_up_count,

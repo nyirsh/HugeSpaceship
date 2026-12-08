@@ -192,3 +192,42 @@ func SetThumb(conn *pgxpool.Conn, slotID uint64, owner uuid.UUID, rating int) er
 		return err
 	})
 }
+
+// SetViewerSlotFields fills in, for the player viewing a list of levels, their thumb on each
+// (yourDPadRating) and how many times they've played it (yourlbp2PlayCount)
+func SetViewerSlotFields(tx pgx.Tx, slots []slot.SearchSlot, viewer uuid.UUID) error {
+	if viewer == uuid.Nil || len(slots) == 0 {
+		return nil
+	}
+	index := map[int64]int{}
+	ids := make([]int64, 0, len(slots))
+	for i, s := range slots {
+		id, err := strconv.ParseInt(s.ID, 10, 64)
+		if err != nil {
+			continue
+		}
+		index[id] = i
+		ids = append(ids, id)
+	}
+	rows, err := tx.Query(context.Background(),
+		`SELECT s.id::bigint,
+		        COALESCE((SELECT CASE WHEN t.down THEN -1 ELSE 1 END FROM thumbs AS t
+		                  WHERE t.slot_id = s.id AND t.owner = $1 LIMIT 1), 0),
+		        (SELECT COUNT(1) FROM scoreboard AS p WHERE p.slot_id = s.id AND p.main_player = $1)
+		 FROM slots AS s WHERE s.id = ANY($2)`, viewer, ids)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id int64
+		var rating int
+		var plays uint64
+		if err := rows.Scan(&id, &rating, &plays); err != nil {
+			return err
+		}
+		slots[index[id]].YourDPadRating = rating
+		slots[index[id]].YourLbp2PlayCount = plays
+	}
+	return rows.Err()
+}

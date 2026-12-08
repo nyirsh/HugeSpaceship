@@ -92,3 +92,32 @@ func TestTopScoresHandler(t *testing.T) {
 		}
 	}
 }
+
+func TestTopChallengeScoresHandler(t *testing.T) {
+	for challenge, want := range map[string]int{"3": 200, "x": 400} {
+		r := httptest.NewRequest("GET", "/topchallengescores/user/1/"+challenge+"/1", nil)
+		r.SetPathValue("slotType", "user")
+		r.SetPathValue("id", "1")
+		r.SetPathValue("challengeId", challenge)
+		r.SetPathValue("type", "1")
+		w := httptest.NewRecorder()
+		TopScoresHandler()(w, r)
+		if w.Code != want {
+			t.Errorf("challenge %s: got %d, want %d", challenge, w.Code, want)
+		}
+	}
+}
+
+func TestNearScoresPost(t *testing.T) {
+	// The Vita's body, as its eboot builds it
+	r := httptest.NewRequest("POST", "/nearscores/user/1/1?pageStart=1&pageSize=10",
+		strings.NewReader("<playerIds>d11-sdalton-03, d11-sdalton-04, d11-sdalton-05</playerIds>"))
+	r.SetPathValue("slotType", "user")
+	r.SetPathValue("id", "1")
+	r.SetPathValue("type", "1")
+	w := httptest.NewRecorder()
+	TopScoresHandler()(w, r)
+	if w.Code != 200 || !strings.HasPrefix(w.Body.String(), "<scores ") {
+		t.Errorf("got %d %s", w.Code, w.Body.String())
+	}
+}
