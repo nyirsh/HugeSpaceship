@@ -7,13 +7,15 @@ import (
 	"strconv"
 
 	"github.com/HugeSpaceship/HugeSpaceship/internal/db"
+	"github.com/HugeSpaceship/HugeSpaceship/internal/matching"
 	"github.com/HugeSpaceship/HugeSpaceship/internal/model/auth"
 	"github.com/HugeSpaceship/HugeSpaceship/internal/model/lbp_xml/slot"
 	httpUtils "github.com/HugeSpaceship/HugeSpaceship/internal/utils"
 )
 
 // DeveloperSlot is one of the game's own levels (story levels and the like), which the game knows
-// by its ID alone. The server keeps nothing about them yet, so their counts are all 0.
+// by its ID alone. The server keeps nothing about them yet but who is playing them, so their other
+// counts are all 0.
 type DeveloperSlot struct {
 	XMLName         xml.Name `xml:"slot"`
 	Type            string   `xml:"type,attr"`
@@ -45,6 +47,8 @@ func GetDeveloperSlotHandler() http.HandlerFunc {
 			return
 		}
 		s := newDeveloperSlot(id)
+		domain, _ := r.Context().Value("domain").(uint) // the game API's middleware always sets it
+		s.PlayerCount = uint64(matching.Rooms.PlayersInLevel(domain, matching.SlotStory, int(id)))
 		if err := httpUtils.XMLMarshal(w, &s); err != nil {
 			slog.Error("Failed to send response", slog.Any("error", err))
 		}

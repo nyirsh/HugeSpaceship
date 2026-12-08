@@ -5,6 +5,7 @@ import (
 	"github.com/HugeSpaceship/HugeSpaceship/internal/db"
 	"github.com/HugeSpaceship/HugeSpaceship/internal/db/query_builder"
 	"github.com/HugeSpaceship/HugeSpaceship/internal/db/query_builder/query_types/slot_filter"
+	"github.com/HugeSpaceship/HugeSpaceship/internal/matching"
 	"github.com/HugeSpaceship/HugeSpaceship/internal/model/auth"
 	"github.com/HugeSpaceship/HugeSpaceship/internal/model/lbp_xml"
 	httpUtils "github.com/HugeSpaceship/HugeSpaceship/internal/utils"
@@ -86,6 +87,8 @@ func GetSlotHandler() http.HandlerFunc {
 			httpUtils.HttpLog(w, http.StatusNotFound, "Level not found")
 			return
 		}
+		domain, _ := r.Context().Value("domain").(uint) // the game API's middleware always sets it
+		slot.PlayerCount = uint64(matching.Rooms.PlayersInLevel(domain, matching.SlotOnline, int(slot.ID)))
 		if session, ok := r.Context().Value("session").(auth.Session); ok {
 			if err := db.SetSlotViewerFields(conn, &slot, session.UserID); err != nil {
 				slog.Error("Failed to get the player's thumb and plays", slog.Any("error", err))
@@ -201,5 +204,23 @@ func MostUniquePlaysLevelsHandler() http.HandlerFunc {
 			panic(err)
 		}
 		query_builder.RenderQuery(conn, w, r, slot_filter.NewMostUniquePlaysFilter())
+	}
+}
+
+// BusiestLevelsHandler answers slots/busiest: the published levels players are in right now, the
+// most players first
+func BusiestLevelsHandler() http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		conn, err := db.GetRequestConnection(r)
+		if err != nil {
+			panic(err)
+		}
+		domain, _ := r.Context().Value("domain").(uint) // the game API's middleware always sets it
+		busiest := matching.Rooms.BusiestLevels(domain)
+		ids := make([]int64, len(busiest))
+		for i, level := range busiest {
+			ids[i] = int64(level.LevelID)
+		}
+		query_builder.RenderQuery(conn, w, r, slot_filter.NewBusiestFilter(ids))
 	}
 }

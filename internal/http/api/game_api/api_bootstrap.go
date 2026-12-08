@@ -135,9 +135,10 @@ func APIBootstrap(r chi.Router, cfg *config.Config, res *resMan.ResourceManager,
 	xmlAPI.Get("/user/{username}/playlists", controllers.StubEndpoint())
 	xmlAPI.Get("/farc_hashes", controllers.StubEndpoint())
 
-	// Lists the server doesn't keep yet: always empty
 	xmlAPI.Get("/slots/lolcatftw/{username}", slots.QueuedSlotsHandler())
-	xmlAPI.Get("/slots/busiest", controllers.EmptyListHandler("slots"))              // rooms aren't tracked by level yet
+	xmlAPI.Get("/slots/busiest", slots.BusiestLevelsHandler()) // levels players are in right now
+
+	// Lists the server doesn't keep yet: always empty
 	xmlAPI.Get("/slots/like/{slotType}/{id}", controllers.EmptyListHandler("slots")) // levels like one level: needs tags
 	xmlAPI.Get("/slots/tag", controllers.EmptyListHandler("slots"))                  // tags aren't stored yet
 
