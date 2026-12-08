@@ -9,6 +9,7 @@ import (
 	"github.com/HugeSpaceship/HugeSpaceship/internal/model/lbp_xml/slot"
 	"github.com/jackc/pgx/v5"
 	"math"
+	"regexp"
 	"strconv"
 	"strings"
 )
@@ -85,8 +86,11 @@ func (b baseSlotFilter) RunQuery(tx pgx.Tx, domain int, skip, take uint) (slot.P
 		slots.Slots[i].Icon = strings.TrimSpace(s.Icon)
 	}
 
+	// The total is of the levels the filter matches, not of all levels, or the game offers pages
+	// that hold nothing
 	if domain >= 0 {
-		slots.Total, err = db.GetTotalSlotsByDomain(tx, uint(domain))
+		countParams := append([]any{domain}, b.extraParams...)
+		err = tx.QueryRow(context.Background(), countQuery(whereString), countParams...).Scan(&slots.Total)
 	} else {
 		slots.Total, err = db.GetTotalSlots(tx)
 	}
@@ -94,6 +98,24 @@ func (b baseSlotFilter) RunQuery(tx pgx.Tx, domain int, skip, take uint) (slot.P
 
 	return slots, err
 }
+
+// A $ parameter in a filter's conditions: $1 is the domain, $2 and $3 the page's offset and size,
+// and the filter's own parameters follow
+var placeholder = regexp.MustCompile(`\$([0-9]+)`)
+
+// countQuery counts the levels that whereString (domain, published and the filter's conditions)
+// matches. It has no page, so the filter's own parameters move down two, from $4 to $2.
+func countQuery(whereString string) string {
+	where := placeholder.ReplaceAllStringFunc(whereString, func(p string) string {
+		n, _ := strconv.Atoi(p[1:])
+		if n >= 4 {
+			n -= 2
+		}
+		return "$" + strconv.Itoa(n)
+	})
+	return "SELECT COUNT(1) FROM slots AS s " + where
+}
+
 func newBaseSlotFilter(sqlFunc func() string, whereConditions []string, extraParams ...any) *baseSlotFilter {
 	return &baseSlotFilter{
 		extraParams:     extraParams,
